@@ -17,6 +17,7 @@
 <div id="publicRulesView" class="customer-view hide"><h2>दुकान के नियम</h2><div id="publicRules"></div></div>
 <div class="no-print"><button class="primary" onclick="window.print()">प्रिंट / PDF सेव करें</button> <button id="ownerLoginBtn">दुकान मालिक लॉगिन</button></div>
 </section>
+<section id="sharePanel" class="panel hide"><div class="top"><div><h2 id="shareCustomerTitle">ग्राहक खाता</h2><div class="small">यह केवल देखने के लिए है। इसमें कोई बदलाव नहीं किया जा सकता।</div></div><span class="pill" id="shareStatus">हिसाब लोड हो रहा है…</span></div><div id="sharedLedger"></div><p class="small">कृष्णा शटरिंग स्टोर • ग्राहक हिसाब</p></section>
 <section id="ownerLogin" class="panel hide"><h2>दुकान लॉगिन</h2><p class="small">आप और आपके पार्टनर एक ही लॉगिन का उपयोग कर सकते हैं।</p><label>ईमेल</label><input id="email" type="email" value="malikmohit140@gmail.com" autocomplete="username"><label>पासवर्ड</label><input id="password" type="password" autocomplete="current-password"><button class="primary" id="loginBtn">लॉगिन करें</button><button id="forgotBtn">पासवर्ड भूल गए?</button><button id="backPublicBtn">ग्राहक पेज पर वापस</button><p id="loginMsg" class="small"></p></section>
 <section id="ownerPanel" class="hide">
 <div class="panel top"><div><strong>दुकान प्रबंधन</strong><div class="small" id="syncState">डेटा कनेक्ट हो रहा है…</div></div></div>
@@ -33,6 +34,7 @@
 <h3>ग्राहक का खाता चुनें</h3>
 <label>ग्राहक</label><select id="customerSelect"><option value="">पहले ग्राहक जोड़ें</option></select>
 <div id="customerAccounts"></div>
+<div id="customerShareBox" class="mutedbox" style="margin-top:12px"><h3 style="margin-top:0">ग्राहक को हिसाब दिखाने का लिंक</h3><p class="small">चुने हुए ग्राहक का अलग लिंक बनाएं। ग्राहक केवल अपना हिसाब देख पाएगा, कोई बदलाव नहीं कर सकेगा।</p><button class="primary" id="makeShareBtn">ग्राहक लिंक बनाएं / अपडेट करें</button><button class="danger" id="revokeShareBtn" style="display:none">लिंक बंद करें</button><div id="shareLinkArea" class="small" style="margin-top:8px"></div></div>
 <div id="archivedCustomers" class="small"></div>
 <div id="dispatchArea" class="hide">
 <h3>इस ग्राहक को नया सामान भेजें</h3>
@@ -128,6 +130,54 @@ function rentSummary(e){
   }
   return {returned,outstanding,rent,days,rate};
 }
+async function sharePayloadForCustomer(customerId){
+ const c=customers.find(x=>x.id===customerId);if(!c)throw new Error('ग्राहक नहीं मिला।');
+ const mine=entries.filter(e=>e.customerId===customerId).map(e=>({id:e.id,material:e.material||'सामान',qty:Number(e.qty)||0,outDate:e.outDate||'',rate:Number(e.rate??((rates.find(x=>x.name===e.material)||{}).rate))||0,returns:Array.isArray(e.returns)?e.returns:[]}));
+ return {active:true,customerId:c.id,customerName:c.name,entries:mine,rates:rates.map(x=>({name:x.name,rate:x.rate})),updatedAt:serverTimestamp()};
+}
+async function refreshCustomerShare(customerId){
+ const c=customers.find(x=>x.id===customerId);if(!c||!c.shareToken)return;
+ await setDoc(doc(db,'customerShares',c.shareToken),await sharePayloadForCustomer(customerId));
+}
+async function createOrUpdateCustomerShare(){
+ const c=customers.find(x=>x.id===selectedCustomerId);if(!c){alert('पहले ग्राहक का खाता चुनें।');return;}
+ const btn=$('makeShareBtn');btn.disabled=true;
+ try{
+  let token=c.shareToken;
+  if(!token){const bytes=new Uint8Array(32);crypto.getRandomValues(bytes);token=Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('');}
+  await setDoc(doc(db,'customerShares',token),await sharePayloadForCustomer(c.id));
+  if(!c.shareToken){await updateDoc(doc(db,'customers',c.id),{shareToken:token});c.shareToken=token;}
+  renderShareControls();
+ }catch(e){alert('ग्राहक लिंक नहीं बन पाया: '+e.message)}finally{btn.disabled=false;}
+}
+function renderShareControls(){
+ const c=customers.find(x=>x.id===selectedCustomerId),area=$('shareLinkArea'),revoke=$('revokeShareBtn');
+ if(!c){area.textContent='';revoke.style.display='none';return;}
+ if(c.shareToken){const url=location.origin+location.pathname+'?share='+encodeURIComponent(c.shareToken);area.innerHTML='लिंक तैयार है: <div style="word-break:break-all;margin:6px 0">'+esc(url)+'</div><button id="copyShareBtn">लिंक कॉपी करें</button>';revoke.style.display='inline-block';$('copyShareBtn').onclick=async()=>{try{await navigator.clipboard.writeText(url);$('shareLinkArea').insertAdjacentHTML('beforeend','<div class="success">लिंक कॉपी हो गया। WhatsApp पर भेज दें।</div>')}catch(e){prompt('इस लिंक को कॉपी करें:',url)}};}
+ else{area.textContent='अभी इस ग्राहक का लिंक नहीं बना है।';revoke.style.display='none';}
+}
+async function revokeCustomerShare(){
+ const c=customers.find(x=>x.id===selectedCustomerId);if(!c||!c.shareToken)return;
+ if(!confirm('इस ग्राहक का पुराना लिंक बंद करें? उसके बाद वह इस लिंक से हिसाब नहीं देख पाएगा।'))return;
+ try{await updateDoc(doc(db,'customerShares',c.shareToken),{active:false,revokedAt:new Date().toISOString()});await updateDoc(doc(db,'customers',c.id),{shareToken:''});c.shareToken='';renderShareControls();alert('ग्राहक लिंक बंद कर दिया गया।');}
+ catch(e){alert('लिंक बंद नहीं हुआ: '+e.message)}
+}
+async function loadSharedAccount(){
+ $('customerPanel').classList.add('hide');$('ownerLogin').classList.add('hide');$('ownerPanel').classList.add('hide');$('sharePanel').classList.remove('hide');
+ const token=new URLSearchParams(location.search).get('share');
+ if(!token){$('shareStatus').textContent='लिंक गलत है';$('sharedLedger').textContent='ग्राहक लिंक उपलब्ध नहीं है।';return;}
+ try{
+  const snap=await getDoc(doc(db,'customerShares',token));
+  if(!snap.exists()||snap.data().active!==true){$('shareStatus').textContent='लिंक बंद है';$('sharedLedger').textContent='यह ग्राहक लिंक बंद कर दिया गया है या सही नहीं है।';return;}
+  const data=snap.data();rates=Array.isArray(data.rates)?data.rates:rates;entries=Array.isArray(data.entries)?data.entries:[];
+  $('shareCustomerTitle').textContent=(data.customerName||'ग्राहक')+' का हिसाब';
+  const list=entries,total=list.reduce((a,e)=>a+rentSummary(e).rent,0),sent=list.reduce((a,e)=>a+(Number(e.qty)||0),0),returned=list.reduce((a,e)=>a+rentSummary(e).returned,0),out=list.reduce((a,e)=>a+rentSummary(e).outstanding,0);
+  let html='<div class="mutedbox"><div class="rent-stats"><div class="rent-stat"><span class="small">कुल भेजा</span><b>'+sent+'</b></div><div class="rent-stat"><span class="small">कुल वापस</span><b>'+returned+'</b></div><div class="rent-stat"><span class="small">बाकी सामान</span><b>'+out+'</b></div><div class="rent-stat"><span class="small">कुल किराया</span><b>'+money(total)+'</b></div></div></div>';
+  if(!list.length)html+='<p class="small">अभी कोई सामान एंट्री नहीं है।</p>';
+  html+=list.map(e=>{const z=rentSummary(e),ret=(e.returns||[]).map(r=>'<div class="small">वापसी: '+esc(r.qty)+' नग • '+esc(r.date)+'</div>').join('');return '<div class="rent-card"><div class="rent-head"><b>'+esc(e.material)+'</b><span class="pill">रेट '+money(z.rate)+' / नग / दिन</span></div><div class="small">भेजा: '+esc(e.outDate)+' • कुल मात्रा: '+esc(e.qty)+' नग</div><div class="rent-stats"><div class="rent-stat"><span class="small">दिन</span><b>'+z.days+'</b></div><div class="rent-stat"><span class="small">वापस</span><b>'+z.returned+'</b></div><div class="rent-stat"><span class="small">बाकी</span><b>'+z.outstanding+'</b></div><div class="rent-stat"><span class="small">किराया</span><b>'+money(z.rent)+'</b></div></div>'+ret+'</div>';}).join('');
+  $('sharedLedger').innerHTML=html;$('shareStatus').textContent='अपडेटेड हिसाब';
+ }catch(e){$('shareStatus').textContent='हिसाब नहीं खुला';$('sharedLedger').textContent='लिंक नहीं खुल पाया। इंटरनेट कनेक्शन जाँचें।';}
+}
 function renderCustomerControls(){
  const sel=$('customerSelect'),active=customers.filter(c=>!c.archived),archived=customers.filter(c=>c.archived);
  if(!active.length){sel.innerHTML='<option value="">अभी कोई सक्रिय ग्राहक नहीं है</option>';$('dispatchArea').classList.add('hide');$('customerAccounts').innerHTML='<p class="small">पहले ऊपर नया ग्राहक जोड़ें।</p>';}
@@ -139,6 +189,7 @@ function renderCustomerControls(){
    return `<div class="rent-card"><button class="account-chip ${c.id===selectedCustomerId?'active':''}" style="width:100%;text-align:left" data-customer="${esc(c.id)}"><b>${esc(c.name)}</b><br><span class="small">${mine.length} एंट्री • बाकी सामान ${out} • किराया ${money(total)}</span></button><button class="danger" data-archive="${esc(c.id)}">ग्राहक हटाएँ</button></div>`;
   }).join('')+'</div>';
   $('customerAccounts').querySelectorAll('[data-customer]').forEach(b=>b.onclick=()=>{selectedCustomerId=b.dataset.customer;$('customerSelect').value=selectedCustomerId;renderCustomerControls();renderEntries()});
+  renderShareControls();
   $('customerAccounts').querySelectorAll('[data-archive]').forEach(b=>b.onclick=async()=>{
    const c=customers.find(x=>x.id===b.dataset.archive);if(!c)return;
    if(!confirm(`क्या “${c.name}” को ग्राहक सूची से हटाना है? उसका पुराना हिसाब सुरक्षित रहेगा और जरूरत पड़ने पर वापस लाया जा सकेगा।`))return;
@@ -171,7 +222,7 @@ function renderEntries(){
   const qty=Number($(`retqty-${id}`).value),date=$(`retdate-${id}`).value,z=rentSummary(e);
   if(!Number.isInteger(qty)||qty<1||qty>z.outstanding){alert(`वापसी की मात्रा 1 से ${z.outstanding} के बीच भरें।`);return;}
   if(!date||date<e.outDate||date>todayISO()){alert('वापसी की सही तारीख चुनें।');return;}
-  try{btn.disabled=true;await updateDoc(doc(db,'entries',id),{returns:arrayUnion({qty,date,recordedAt:new Date().toISOString()})});$('entryMsg').textContent='वापसी की एंट्री सेव हो गई।';await loadOwner();}
+  try{btn.disabled=true;await updateDoc(doc(db,'entries',id),{returns:arrayUnion({qty,date,recordedAt:new Date().toISOString()})});$('entryMsg').textContent='वापसी की एंट्री सेव हो गई।';await loadOwner();await refreshCustomerShare(e.customerId);}
   catch(err){btn.disabled=false;alert('वापसी सेव नहीं हुई: '+err.message);}
  });
 }
@@ -193,7 +244,7 @@ $('ownerLoginBtn').onclick=()=>{$('ownerLogin').classList.remove('hide');$('emai
 $('loginBtn').onclick=async()=>{$('loginMsg').textContent='लॉगिन हो रहा है…';try{await signInWithEmailAndPassword(auth,$('email').value.trim(),$('password').value);$('loginMsg').textContent=''}catch(e){$('loginMsg').textContent='लॉगिन नहीं हुआ: '+e.message}};
 $('forgotBtn').onclick=async()=>{const email=$('email').value.trim();if(!email){$('loginMsg').textContent='पहले ईमेल पता भरें।';return}try{await sendPasswordResetEmail(auth,email);$('loginMsg').textContent='यदि ईमेल पंजीकृत है, तो रीसेट लिंक भेज दिया गया है। Spam/Junk भी देखें।'}catch(e){$('loginMsg').textContent='रीसेट ईमेल नहीं भेजा जा सका: '+e.message}};
 $('logoutBtn').onclick=()=>signOut(auth);
-onAuthStateChanged(auth,async user=>{if(user){$('ownerLogin').classList.add('hide');$('ownerPanel').classList.remove('hide');$('syncState').textContent='डेटा लोड हो रहा है…';try{await loadOwner()}catch(e){$('syncState').textContent='डेटा लोड नहीं हुआ: '+e.message}}else{$('ownerPanel').classList.add('hide');$('ownerLogin').classList.add('hide');await readPublic()}});
+if(new URLSearchParams(location.search).has('share')){loadSharedAccount()}else{onAuthStateChanged(auth,async user=>{if(user){$('ownerLogin').classList.add('hide');$('ownerPanel').classList.remove('hide');$('syncState').textContent='डेटा लोड हो रहा है…';try{await loadOwner()}catch(e){$('syncState').textContent='डेटा लोड नहीं हुआ: '+e.message}}else{$('ownerPanel').classList.add('hide');$('ownerLogin').classList.add('hide');await readPublic()}});}
 let openOwnerPage='';
 document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{
  const next=openOwnerPage===b.dataset.page?'':b.dataset.page;
@@ -215,11 +266,12 @@ $('addCustomerBtn').onclick=async()=>{
  catch(e){$('customerMsg').textContent='ग्राहक सेव नहीं हुआ: '+e.message;}finally{$('addCustomerBtn').disabled=false;}
 };
 $('customerSelect').onchange=()=>{selectedCustomerId=$('customerSelect').value;renderCustomerControls();renderEntries()};
+$('makeShareBtn').onclick=createOrUpdateCustomerShare;$('revokeShareBtn').onclick=revokeCustomerShare;
 $('saveEntry').onclick=async()=>{
  const customer=customers.find(c=>c.id===selectedCustomerId),material=$('material').value,qty=Number($('qty').value),outDate=$('outDate').value,rate=Number((rates.find(x=>x.name===material)||{}).rate);
  if(!customer){alert('पहले ग्राहक का खाता चुनें।');return;}if(!Number.isInteger(qty)||qty<1||!outDate||!Number.isFinite(rate)){alert('सही मात्रा, तारीख और सामान का रेट जाँचें');return;}if(outDate>todayISO()){alert('भेजने की तारीख भविष्य की नहीं हो सकती');return;}
- try{$('saveEntry').disabled=true;await addDoc(collection(db,'entries'),{customer:customer.name,customerId:customer.id,material,qty,outDate,rate,returns:[],createdAt:serverTimestamp()});$('entryMsg').textContent=`${customer.name} के खाते में एंट्री सेव हो गई।`;$('qty').value='';await loadOwner();}
+ try{$('saveEntry').disabled=true;await addDoc(collection(db,'entries'),{customer:customer.name,customerId:customer.id,material,qty,outDate,rate,returns:[],createdAt:serverTimestamp()});$('entryMsg').textContent=`${customer.name} के खाते में एंट्री सेव हो गई।`;$('qty').value='';await loadOwner();await refreshCustomerShare(customer.id);}
  catch(e){$('entryMsg').textContent='सेव नहीं हुआ: '+e.message;}finally{$('saveEntry').disabled=false;}
 };
-readPublic();
+if(!new URLSearchParams(location.search).has('share'))readPublic();
 </script></body></html>
