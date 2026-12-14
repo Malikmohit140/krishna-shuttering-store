@@ -58,6 +58,7 @@ main{max-width:900px;padding:14px}
 .auth-actions button:disabled{opacity:.48;filter:saturate(.55);cursor:not-allowed}
 #ownerPanel{margin-top:0}
 #customerPanel{margin-top:14px;border-top:3px solid var(--accent)}
+/* Version 21: owner-only inventory loading, dated movement history */
 </style></head>
 <body>
 <header><h1>कृष्णा शटरिंग स्टोर</h1><p>गोहाना • पानीपत चुंगी के पास</p></header>
@@ -66,7 +67,7 @@ main{max-width:900px;padding:14px}
 <section id="ownerLogin" class="panel hide"><h2>Login</h2><p class="small">आप और आपके पार्टनर एक ही लॉगिन का उपयोग कर सकते हैं।</p><label>ईमेल</label><input id="email" type="email" value="malikmohit140@gmail.com" autocomplete="username"><label>पासवर्ड</label><input id="password" type="password" autocomplete="current-password"><button class="primary" id="loginBtn">लॉगिन करें</button><button id="forgotBtn">पासवर्ड भूल गए?</button><button id="backPublicBtn">ग्राहक पेज पर वापस</button><p id="loginMsg" class="small"></p></section>
 <section id="ownerPanel" class="hide">
 <div class="panel top"><div><strong>दुकान प्रबंधन</strong><div class="small" id="syncState">डेटा कनेक्ट हो रहा है…</div></div></div>
-<nav><button class="tab" data-page="rates" aria-expanded="false">रेट लिस्ट</button><button class="tab" data-page="manage" aria-expanded="false">रेट बदलें</button><button class="tab" data-page="rulesEdit" aria-expanded="false">नियम बदलें</button><button class="tab" data-page="rent" aria-expanded="false">ग्राहक खाते</button><button class="tab" data-page="cash" aria-expanded="false">आमदनी / खर्च</button></nav>
+<nav><button class="tab" data-page="rates" aria-expanded="false">रेट लिस्ट</button><button class="tab" data-page="manage" aria-expanded="false">रेट बदलें</button><button class="tab" data-page="rulesEdit" aria-expanded="false">नियम बदलें</button><button class="tab" data-page="rent" aria-expanded="false">ग्राहक खाते</button><button class="tab" data-page="cash" aria-expanded="false">आमदनी / खर्च</button><button class="tab" data-page="inventory" aria-expanded="false">मेरा स्टॉक / सामान</button></nav>
 <section id="page-rates" class="panel hide"><div class="top"><h2>रेट लिस्ट का प्रीव्यू</h2><span class="pill">ग्राहक पेज पर यही दिखेगा</span></div><div id="ownerRatesView"></div><button onclick="window.print()">प्रिंट / PDF</button></section>
 <section id="page-manage" class="panel hide"><h2>रेट बदलें / नया सामान जोड़ें</h2><p class="small">रेट बदलने पर ग्राहक पेज पर भी नया रेट दिखेगा।</p><div class="row"><div><label>सामान का नाम</label><input id="newName" placeholder="जैसे प्लेट"></div><div><label>रेट (₹)</label><input id="newRate" type="number" step="0.01" placeholder="जैसे 1.25"></div></div><label>रेट की इकाई / विवरण</label><input id="newUnit" placeholder="जैसे रुपये प्रति नग प्रतिदिन"><label>सूची / समूह का नाम</label><input id="newGroup" placeholder="जैसे दैनिक किराया या फोटो रेट"><button class="primary" id="saveRateBtn">रेट सेव करें</button><button id="clearRateBtn">नया रेट लिखें</button><div id="manageRates"></div></section>
 <section id="page-rulesEdit" class="panel hide"><h2>दुकान के नियम बदलें</h2><p class="small">हर नियम अलग लाइन में लिखें। सेव करने पर ग्राहक पेज पर भी अपडेट होगा।</p><label>नियम (एक लाइन में एक नियम)</label><textarea id="rulesText" rows="14"></textarea><label>जुर्माने / अतिरिक्त सूचना</label><input id="penaltyText"><button class="primary" id="saveRulesBtn">नियम सेव करें</button><p id="rulesMsg" class="small"></p></section>
@@ -79,6 +80,23 @@ main{max-width:900px;padding:14px}
 <div class="mutedbox"><h3 style="margin-top:0">पैसा खर्च हुआ</h3><div class="row"><div><label>किस काम के लिए खर्च किया?</label><input id="cashOutNote" placeholder="जैसे गाड़ी किराया, मरम्मत, मजदूरी"></div><div><label>रकम (₹)</label><input id="cashOutAmount" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="रकम"></div></div><label>तारीख</label><input id="cashOutDate" type="date"><button class="primary" id="saveCashOut">खर्च सेव करें</button></div>
 <div class="top"><h3>महीने का हिसाब</h3><input id="cashMonth" type="month" style="max-width:190px"></div><div id="cashMonthDetails" class="mutedbox"></div>
 <h3>आमदनी और खर्च की पूरी एंट्री</h3><div id="cashHistory"></div>
+</section>
+<section id="page-inventory" class="panel hide">
+<h2>मेरा स्टॉक / सामान</h2>
+<p class="small">यह आपका अलग मैन्युअल स्टॉक रजिस्टर है। हर सामान और साइज की संख्या अलग रहेगी। एक ही नाम और साइज दोबारा जोड़ने पर पुरानी संख्या में जुड़ जाएगा। तारीख सहित हर बढ़ोतरी और कमी का इतिहास सेव होगा।</p>
+<div class="rent-stats" style="grid-template-columns:repeat(2,1fr)"><div class="rent-stat"><span class="small">कुल सामान की किस्में</span><b id="inventoryKinds">0</b></div><div class="rent-stat"><span class="small">कुल नग / संख्या</span><b id="inventoryTotal">0</b></div></div>
+<div class="mutedbox"><h3 style="margin-top:0">नया सामान जोड़ें / खरीदा हुआ सामान चढ़ाएँ</h3>
+<div class="row"><div><label>सामान का नाम</label><input id="invName" placeholder="जैसे प्लेट, गाटर, बल्लि"></div><div><label>साइज</label><input id="invSize" placeholder="जैसे 3×2 फुट, 10 फुट"></div></div>
+<div class="row"><div><label>कितनी संख्या जोड़नी है?</label><input id="invQty" type="number" min="1" step="1" inputmode="numeric" placeholder="जैसे 100"></div><div><label>किस तारीख को सामान जोड़ा / खरीदा?</label><input id="invDate" type="date"></div></div>
+<label>नोट (वैकल्पिक)</label><input id="invNote" placeholder="जैसे शुरुआती स्टॉक / नई खरीदारी">
+<button class="primary" id="invAddBtn">सामान स्टॉक में जोड़ें</button></div>
+<div class="mutedbox"><h3 style="margin-top:0">स्टॉक कम करें</h3><p class="small">टूटा, खोया, बेचा या किसी अन्य कारण से सामान कम हो तो यहाँ दर्ज करें।</p>
+<label>कौन-सा सामान / साइज?</label><select id="invAdjustItem"><option value="">पहले सामान जोड़ें</option></select>
+<div class="row"><div><label>कितनी संख्या घटानी है?</label><input id="invReduceQty" type="number" min="1" step="1" inputmode="numeric" placeholder="संख्या"></div><div><label>किस तारीख को सामान कम हुआ?</label><input id="invReduceDate" type="date"></div></div>
+<label>कारण</label><input id="invReduceNote" placeholder="जैसे टूट गया / बेच दिया / गुम">
+<button class="primary" id="invReduceBtn">स्टॉक कम करें</button></div>
+<h3>मेरा पूरा सामान</h3><div id="inventoryList"></div>
+<h3>सामान जोड़ने / घटाने का इतिहास</h3><div id="inventoryHistory"></div>
 </section>
 <section id="page-rent" class="panel hide">
 <h2>ग्राहक खाते और किराया एंट्री</h2>
@@ -153,19 +171,19 @@ const initialRates=[
 {name:"प्लेट (1–20 नग)",rate:"5",unit:"रुपये प्रति नग",group:"शटरिंग यूनियन, गोहाना — फोटो रेट"},{name:"प्लेट (20–50 नग)",rate:"4",unit:"रुपये प्रति नग",group:"शटरिंग यूनियन, गोहाना — फोटो रेट"},{name:"प्लेट (50–100 नग)",rate:"3",unit:"रुपये प्रति नग",group:"शटरिंग यूनियन, गोहाना — फोटो रेट"},{name:"गाटर 7–12 फुट",rate:"5",unit:"रुपये प्रति नग",group:"शटरिंग यूनियन, गोहाना — फोटो रेट"},{name:"गाटर 13–18 फुट",rate:"6",unit:"रुपये प्रति नग",group:"शटरिंग यूनियन, गोहाना — फोटो रेट"},{name:"गाटर 19–22 फुट",rate:"8",unit:"रुपये प्रति नग",group:"शटरिंग यूनियन, गोहाना — फोटो रेट"},{name:"बल्लियां 8–12 फुट",rate:"2",unit:"रुपये प्रति नग",group:"शटरिंग यूनियन, गोहाना — फोटो रेट"},{name:"बल्लियां 16–20 फुट",rate:"5",unit:"रुपये प्रति नग",group:"शटरिंग यूनियन, गोहाना — फोटो रेट"},{name:"बर्गी / बल्ला (फोटो में नाम अस्पष्ट)",rate:"5",unit:"रुपये प्रति नग — नाम की पुष्टि करें",group:"फोटो रेट — पुष्टि आवश्यक"},{name:"क्रेन",rate:"15",unit:"रुपये प्रति नग",group:"शटरिंग यूनियन, गोहाना — फोटो रेट"},{name:"घन",rate:"50",unit:"रुपये प्रतिदिन",group:"शटरिंग यूनियन, गोहाना — फोटो रेट"},{name:"खाली, ड्राम, ट्यूब, कसी, कील, चौखाना",rate:"20",unit:"रुपये प्रति नग",group:"शटरिंग यूनियन, गोहाना — फोटो रेट"},{name:"पकड़ा",rate:"25",unit:"रुपये प्रतिदिन (विवरण जाँचें)",group:"फोटो रेट — पुष्टि आवश्यक"},{name:"मिक्सचर",rate:"500",unit:"रुपये प्रतिदिन (मासिक 10000)",group:"शटरिंग यूनियन, गोहाना — फोटो रेट"},{name:"वाइब्रेटर पेट्रोल",rate:"500",unit:"रुपये प्रतिदिन",group:"शटरिंग यूनियन, गोहाना — फोटो रेट"},{name:"वाइब्रेटर बिजली वाला",rate:"300",unit:"रुपये प्रतिदिन",group:"शटरिंग यूनियन, गोहाना — फोटो रेट"},{name:"बांस",rate:"5",unit:"रुपये प्रति नग; 28 फुट बांस 10 रुपये",group:"शटरिंग यूनियन, गोहाना — फोटो रेट"},{name:"सीढ़ी 8–12 फुट",rate:"30",unit:"रुपये प्रतिदिन",group:"शटरिंग यूनियन, गोहाना — फोटो रेट"},{name:"सीढ़ी 15–20 फुट",rate:"50",unit:"रुपये प्रतिदिन",group:"शटरिंग यूनियन, गोहाना — फोटो रेट"},{name:"सीढ़ी 25 फुट",rate:"100",unit:"रुपये प्रतिदिन",group:"शटरिंग यूनियन, गोहाना — फोटो रेट"},{name:"बिजली ड्रम",rate:"1000",unit:"रुपये प्रतिदिन",group:"शटरिंग यूनियन, गोहाना — फोटो रेट"},{name:"रोड़ा मशीन",rate:"1000",unit:"रुपये प्रतिदिन",group:"शटरिंग यूनियन, गोहाना — फोटो रेट"},{name:"Monkey Lift",rate:"500",unit:"रुपये प्रतिदिन (मासिक 10000)",group:"शटरिंग यूनियन, गोहाना — फोटो रेट"},{name:"घोड़ी 8–10 फुट",rate:"30",unit:"रुपये प्रतिदिन",group:"शटरिंग यूनियन, गोहाना — फोटो रेट"},{name:"घोड़ी 12 फुट",rate:"40",unit:"रुपये प्रतिदिन",group:"शटरिंग यूनियन, गोहाना — फोटो रेट"},{name:"घोड़ी 15 फुट",rate:"50",unit:"रुपये प्रतिदिन",group:"शटरिंग यूनियन, गोहाना — फोटो रेट"},{name:"घोड़ी 18 फुट",rate:"100",unit:"रुपये प्रतिदिन",group:"शटरिंग यूनियन, गोहाना — फोटो रेट"},{name:"लिपाई स्टैंड",rate:"50",unit:"रुपये",group:"शटरिंग यूनियन, गोहाना — फोटो रेट"},{name:"Scaffolding",rate:"1",unit:"रुपये प्रति स्क्वेयर फीट प्रतिदिन",group:"शटरिंग यूनियन, गोहाना — फोटो रेट"},{name:"Hammer बड़ी",rate:"500",unit:"रुपये",group:"शटरिंग यूनियन, गोहाना — फोटो रेट"},{name:"Hammer छोटी",rate:"300",unit:"रुपये",group:"शटरिंग यूनियन, गोहाना — फोटो रेट"},{name:"अलाना / बोला (नाम अस्पष्ट)",rate:"5",unit:"रुपये प्रतिदिन — नाम की पुष्टि करें",group:"फोटो रेट — पुष्टि आवश्यक"}
 ];
 const initialRules=["हर महीने की पहली तारीख को पिछला भुगतान करना पड़ेगा।","माल टूटने या गुम हो जाने पर सारी कीमत किराये सहित देनी पड़ेगी।","सामान सुबह 8 बजे से पहले और शाम 5 बजे के बाद वापसी नहीं लिया जाएगा।","सामान लेने वाले को चाहिए कि अपने मजदूर साथ लाए और जहाँ से सामान उठाया है उसी जगह सामान रखवाएँ।","सामान लेना हो या जमा करवाना हो, पर्ची साथ लाएँ और इसमें दर्ज करवाएँ।","सामान लेने वाले को चाहिए कि रिक्शा या रेहड़ी तथा मजदूर के भरोसे सामान न भेजे; खुद आएँ या सामान की रसीद लें।","सामान का किराया तय कर लेने के बाद दूसरे के रेट के हम जिम्मेवार नहीं होंगे।","फट्टों में कील मत गाड़ें। प्लेटों व गाटर में वेल्डिंग व सुराख न करें।","माल किसी भी समय आए या जाए, किराया सारे दिन का लगेगा।","लोडिंग व अनलोडिंग सामान लेने वाले की होगी।","लेन-देन के बाद रिकार्ड नष्ट हो जाता है।","किराया एडवांस जमा करवाना होगा।"];
-let rates=initialRates,rules=initialRules,penalty="नियम न मानने पर ₹11,000 जुर्माना" ,entries=[],customers=[],selectedCustomerId="",cashTransactions=[],cashOpeningBalance=0;
+let rates=initialRates,rules=initialRules,penalty="नियम न मानने पर ₹11,000 जुर्माना" ,entries=[],customers=[],selectedCustomerId="",cashTransactions=[],cashOpeningBalance=0,inventoryItems=[],inventoryMovements=[];
 function groupedHTML(){return [...new Set(rates.map(x=>x.group||"अन्य"))].map(g=>`<h3>${esc(g)}</h3>`+rates.filter(x=>(x.group||"अन्य")===g).map(x=>`<div class="item"><div class="top"><strong>${esc(x.name)}</strong><span class="price">₹${esc(x.rate)}</span></div><div class="small">${esc(x.unit||"")}</div></div>`).join("")).join("")}
 function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function renderPublic(){ $('publicRates').innerHTML=groupedHTML();$('publicRules').innerHTML=rules.map((r,i)=>`<div class="rule"><b>${i+1}.</b> ${esc(r)}</div>`).join("")+`<p><b>${esc(penalty)}</b></p>`; }
 function renderOwner(){ $('ownerRatesView').innerHTML=groupedHTML();$('manageRates').innerHTML=rates.map((x,i)=>`<div class="item"><div class="top"><b>${esc(x.name)}</b><b class="price">₹${esc(x.rate)}</b></div><div class="small">${esc(x.unit||"")}</div><button data-edit="${i}">बदलें</button><button class="danger" data-del="${i}">हटाएँ</button></div>`).join('');$('material').innerHTML=rates.map(x=>`<option>${esc(x.name)}</option>`).join('');$('rulesText').value=rules.join('\n');$('penaltyText').value=penalty;
 $('manageRates').querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>{const x=rates[+b.dataset.edit];$('newName').value=x.name;$('newRate').value=x.rate;$('newUnit').value=x.unit||'';$('newGroup').value=x.group||'';$('saveRateBtn').dataset.edit=b.dataset.edit;window.scrollTo({top:0,behavior:'smooth'})});$('manageRates').querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{if(confirm('यह रेट हटाएँ?')){rates.splice(+b.dataset.del,1);await saveRates();renderOwner();renderPublic()}}); }
-async function readPublic(){try{const [r,s,cashSnap]=await Promise.all([getDoc(doc(db,'store','rates')),getDoc(doc(db,'store','rules')),getDoc(doc(db,'store','cashbook'))]);
- if(cashSnap.exists()){const cd=cashSnap.data();cashTransactions=Array.isArray(cd.transactions)?cd.transactions:[];cashOpeningBalance=Number(cd.openingBalance)||0;}else{cashTransactions=[];cashOpeningBalance=0;}if(r.exists()&&Array.isArray(r.data().items))rates=r.data().items;if(s.exists()){rules=Array.isArray(s.data().items)?s.data().items:initialRules;penalty=s.data().penalty||penalty}$('publicSync').textContent='ऑनलाइन रेट अपडेट';}catch(e){$('publicSync').textContent='स्थानीय सूची दिख रही है';}renderPublic()}
+async function readPublic(){try{const [r,s]=await Promise.all([getDoc(doc(db,'store','rates')),getDoc(doc(db,'store','rules'))]);if(r.exists()&&Array.isArray(r.data().items))rates=r.data().items;if(s.exists()){rules=Array.isArray(s.data().items)?s.data().items:initialRules;penalty=s.data().penalty||penalty}$('publicSync').textContent='ऑनलाइन रेट अपडेट';}catch(e){$('publicSync').textContent='स्थानीय सूची दिख रही है';}renderPublic()}
 async function saveRates(){await setDoc(doc(db,'store','rates'),{items:rates,updatedAt:serverTimestamp()});$('syncState').textContent='रेट ऑनलाइन सेव हैं'}
 async function saveRules(){await setDoc(doc(db,'store','rules'),{items:rules,penalty,updatedAt:serverTimestamp()});$('syncState').textContent='नियम ऑनलाइन सेव हैं'}
 async function loadOwner(){
- const [r,s,cashSnap]=await Promise.all([getDoc(doc(db,'store','rates')),getDoc(doc(db,'store','rules')),getDoc(doc(db,'store','cashbook'))]);
+ const [r,s,cashSnap,inventorySnap]=await Promise.all([getDoc(doc(db,'store','rates')),getDoc(db,'store','rules'),getDoc(db,'store','cashbook'),getDoc(db,'store','inventory')]);
  if(cashSnap.exists()){const cd=cashSnap.data();cashTransactions=Array.isArray(cd.transactions)?cd.transactions:[];cashOpeningBalance=Number(cd.openingBalance)||0;}else{cashTransactions=[];cashOpeningBalance=0;}
+ if(inventorySnap.exists()){const iv=inventorySnap.data();inventoryItems=Array.isArray(iv.items)?iv.items:[];inventoryMovements=Array.isArray(iv.movements)?iv.movements:[];}else{inventoryItems=[];inventoryMovements=[];}
  if(r.exists()&&Array.isArray(r.data().items))rates=r.data().items;else await saveRates();
  if(s.exists()){rules=Array.isArray(s.data().items)?s.data().items:initialRules;penalty=s.data().penalty||penalty}else await saveRules();
  let cs=await getDocs(query(collection(db,'customers'),orderBy('createdAt','asc')));
@@ -182,8 +200,35 @@ async function loadOwner(){
  const activeCustomers=customers.filter(c=>!c.archived);
  if(!selectedCustomerId&&activeCustomers.length)selectedCustomerId=activeCustomers[0].id;
  if(selectedCustomerId&&!activeCustomers.some(c=>c.id===selectedCustomerId))selectedCustomerId=activeCustomers[0]?.id||'';
- renderOwner();renderPublic();renderCustomerControls();renderEntries();
+ renderOwner();renderPublic();renderCustomerControls();renderEntries();renderInventory();
 }
+
+function inventoryId(){return crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random().toString(16).slice(2)}
+function inventoryLabel(x){return `${x.name}${x.size?` • ${x.size}`:''}`}
+function renderInventory(){
+ const total=inventoryItems.reduce((a,x)=>a+(Number(x.qty)||0),0);
+ $('inventoryKinds').textContent=inventoryItems.length;$('inventoryTotal').textContent=total.toLocaleString('en-IN');
+ $('inventoryList').innerHTML=inventoryItems.length?`<div class="gridline"><table><thead><tr><th>सामान</th><th>साइज</th><th>कुल संख्या</th></tr></thead><tbody>${inventoryItems.map(x=>`<tr><td>${esc(x.name)}</td><td>${esc(x.size||'—')}</td><td><b>${Number(x.qty)||0}</b></td></tr>`).join('')}</tbody></table></div>`:'<p class="small">अभी कोई सामान नहीं जोड़ा गया। ऊपर से पहला सामान जोड़ें।</p>';
+ $('invAdjustItem').innerHTML='<option value="">सामान चुनें</option>'+inventoryItems.map(x=>`<option value="${esc(x.id)}">${esc(inventoryLabel(x))} — ${Number(x.qty)||0} नग</option>`).join('');
+ $('inventoryHistory').innerHTML=inventoryMovements.length?[...inventoryMovements].map((m,i)=>({...m,_i:i})).sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))||b._i-a._i).map(m=>`<div class="item"><div class="top"><b>${m.type==='in'?'स्टॉक बढ़ा':'स्टॉक घटा'} • ${m.type==='in'?'+':'−'}${Number(m.qty)||0}</b><span class="small">${esc(m.date||'')}</span></div><div>${esc(m.label||'सामान')}${m.note?' • '+esc(m.note):''}</div></div>`).join(''):'<p class="small">अभी कोई बदलाव दर्ज नहीं है।</p>';
+}
+async function saveInventory(){await setDoc(doc(db,'store','inventory'),{items:inventoryItems,movements:inventoryMovements,updatedAt:serverTimestamp()});}
+$('invDate').value=$('invReduceDate').value=todayISO();
+$('invAddBtn').onclick=async()=>{
+ const name=$('invName').value.trim(),size=$('invSize').value.trim(),qty=Number($('invQty').value),date=$('invDate').value,note=$('invNote').value.trim();
+ if(!name||!Number.isInteger(qty)||qty<1||!date||date>todayISO()){alert('सामान का नाम, सही संख्या और तारीख भरें।');return;}
+ const existing=inventoryItems.find(x=>String(x.name).trim().toLocaleLowerCase('hi')===name.toLocaleLowerCase('hi')&&String(x.size||'').trim().toLocaleLowerCase('hi')===size.toLocaleLowerCase('hi'));
+ if(existing)existing.qty=(Number(existing.qty)||0)+qty;else inventoryItems.push({id:inventoryId(),name,size,qty});
+ inventoryMovements.push({id:inventoryId(),type:'in',itemId:existing?.id||inventoryItems[inventoryItems.length-1].id,label:inventoryLabel(existing||inventoryItems[inventoryItems.length-1]),qty,date,note,createdAt:new Date().toISOString()});
+ try{$('invAddBtn').disabled=true;await saveInventory();$('invName').value=$('invSize').value=$('invQty').value=$('invNote').value='';renderInventory();alert('सामान स्टॉक में सेव हो गया।');}catch(e){alert('सामान सेव नहीं हुआ: '+e.message)}finally{$('invAddBtn').disabled=false;}
+};
+$('invReduceBtn').onclick=async()=>{
+ const id=$('invAdjustItem').value,qty=Number($('invReduceQty').value),date=$('invReduceDate').value,note=$('invReduceNote').value.trim(),item=inventoryItems.find(x=>x.id===id);
+ if(!item||!Number.isInteger(qty)||qty<1||!date||date>todayISO()||!note){alert('सामान, घटाने की सही संख्या, तारीख और कारण भरें।');return;}
+ if(qty>Number(item.qty)){alert(`इतना स्टॉक उपलब्ध नहीं है। अभी ${item.qty} नग दर्ज हैं।`);return;}
+ item.qty=Number(item.qty)-qty;inventoryMovements.push({id:inventoryId(),type:'out',itemId:item.id,label:inventoryLabel(item),qty,date,note,createdAt:new Date().toISOString()});
+ try{$('invReduceBtn').disabled=true;await saveInventory();$('invReduceQty').value=$('invReduceNote').value='';renderInventory();alert('स्टॉक कम करने की एंट्री सेव हो गई।');}catch(e){alert('बदलाव सेव नहीं हुआ: '+e.message)}finally{$('invReduceBtn').disabled=false;}
+};
 
 function cashTotals(list){const incoming=list.filter(x=>x.type==='in').reduce((a,x)=>a+(Number(x.amount)||0),0),outgoing=list.filter(x=>x.type==='out').reduce((a,x)=>a+(Number(x.amount)||0),0);return {incoming,outgoing};}
 function renderCash(){
@@ -415,7 +460,7 @@ document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{
   x.classList.toggle('active',active);
   x.setAttribute('aria-expanded',String(active));
  });
- ['rates','manage','rulesEdit','rent','cash'].forEach(p=>$('page-'+p).classList.toggle('hide',p!==next));if(next==='cash')renderCash();
+ ['rates','manage','rulesEdit','rent','cash','inventory'].forEach(p=>$('page-'+p).classList.toggle('hide',p!==next));if(next==='cash')renderCash();if(next==='inventory')renderInventory();
 });
 $('cashMonth').value=todayISO().slice(0,7);$('cashInDate').value=$('cashOutDate').value=todayISO();
 $('cashMonth').onchange=renderCash;
