@@ -106,6 +106,31 @@ main{max-width:900px;padding:14px}
 </section>
 <section id="sharePanel" class="panel hide"><div class="top"><div><h2 id="shareCustomerTitle">ग्राहक खाता</h2><div class="small">यह केवल देखने के लिए है। इसमें कोई बदलाव नहीं किया जा सकता।</div></div><span class="pill" id="shareStatus">हिसाब लोड हो रहा है…</span></div><div id="sharedLedger"></div><p class="small">कृष्णा शटरिंग स्टोर • ग्राहक हिसाब</p></section>
 </main>
+<script>
+// Share links: reveal the read-only area immediately, before Firebase module startup.
+(function(){
+  if(new URLSearchParams(window.location.search).has('share')){
+    var ids=['authActions','ownerLogin','ownerPanel','customerPanel'];
+    ids.forEach(function(id){var el=document.getElementById(id);if(el)el.classList.add('hide');});
+    var panel=document.getElementById('sharePanel');
+    if(panel)panel.classList.remove('hide');
+    var status=document.getElementById('shareStatus');
+    if(status)status.textContent='हिसाब लोड हो रहा है…';
+    var ledger=document.getElementById('sharedLedger');
+    if(ledger)ledger.innerHTML='<p class="small">ग्राहक का हिसाब सुरक्षित रूप से लोड किया जा रहा है…</p>';
+    window.addEventListener('error',function(ev){
+      var st=document.getElementById('shareStatus'),box=document.getElementById('sharedLedger');
+      if(st)st.textContent='ऐप में तकनीकी समस्या';
+      if(box)box.textContent='हिसाब लोड नहीं हो पाया। कृपया लिंक बनाने वाले दुकान मालिक से नया लिंक बनवाएँ।';
+    });
+    window.addEventListener('unhandledrejection',function(){
+      var st=document.getElementById('shareStatus'),box=document.getElementById('sharedLedger');
+      if(st)st.textContent='हिसाब लोड नहीं हुआ';
+      if(box)box.textContent='डेटा पढ़ने में समस्या आई। दुकान मालिक से नया शेयर लिंक बनवाएँ।';
+    });
+  }
+})();
+</script>
 <script type="module">
 import{initializeApp}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import{getAuth,signInWithEmailAndPassword,sendPasswordResetEmail,onAuthStateChanged,signOut}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
@@ -236,7 +261,7 @@ async function loadSharedAccount(){
   if(!list.length)html+='<p class="small">अभी कोई सामान एंट्री नहीं है।</p>';
   html+=list.map(e=>{const z=rentSummary(e),ret=(e.returns||[]).map(r=>'<div class="small">वापसी: '+esc(r.qty)+' नग • '+esc(r.date)+'</div>').join('');return '<div class="rent-card"><div class="rent-head"><b>'+esc(e.material)+'</b><span class="pill">रेट '+money(z.rate)+' / नग / दिन</span></div><div class="small">भेजा: '+esc(e.outDate)+' • कुल मात्रा: '+esc(e.qty)+' नग</div><div class="rent-stats"><div class="rent-stat"><span class="small">दिन</span><b>'+z.days+'</b></div><div class="rent-stat"><span class="small">वापस</span><b>'+z.returned+'</b></div><div class="rent-stat"><span class="small">बाकी</span><b>'+z.outstanding+'</b></div><div class="rent-stat"><span class="small">किराया</span><b>'+money(z.rent)+'</b></div></div>'+ret+'</div>';}).join('');
   $('sharedLedger').innerHTML=html;$('shareStatus').textContent='अपडेटेड हिसाब';
- }catch(e){$('shareStatus').textContent='हिसाब नहीं खुला';$('sharedLedger').textContent='लिंक नहीं खुल पाया। इंटरनेट कनेक्शन जाँचें।';}
+ }catch(e){console.error('Share Firestore read failed:',e);$('shareStatus').textContent='हिसाब नहीं खुला';$('sharedLedger').innerHTML='<p class="error">ग्राहक का हिसाब लोड नहीं हो पाया। '+esc(e&&e.code?e.code:'कनेक्शन या अनुमति की समस्या')+'</p><p class="small">दुकान मालिक से शेयर लिंक दोबारा बनाने को कहें।</p>';}
 }
 function renderCustomerControls(){
  const sel=$('customerSelect'),active=customers.filter(c=>!c.archived),archived=customers.filter(c=>c.archived);
@@ -329,7 +354,7 @@ $('ownerLoginBtn').onclick=()=>{$('ownerLogin').classList.remove('hide');$('emai
 $('loginBtn').onclick=async()=>{$('loginMsg').textContent='लॉगिन हो रहा है…';try{await signInWithEmailAndPassword(auth,$('email').value.trim(),$('password').value);$('loginMsg').textContent=''}catch(e){$('loginMsg').textContent='लॉगिन नहीं हुआ: '+e.message}};
 $('forgotBtn').onclick=async()=>{const email=$('email').value.trim();if(!email){$('loginMsg').textContent='पहले ईमेल पता भरें।';return}try{await sendPasswordResetEmail(auth,email);$('loginMsg').textContent='यदि ईमेल पंजीकृत है, तो रीसेट लिंक भेज दिया गया है। Spam/Junk भी देखें।'}catch(e){$('loginMsg').textContent='रीसेट ईमेल नहीं भेजा जा सका: '+e.message}};
 $('logoutBtn').onclick=()=>signOut(auth);
-if(new URLSearchParams(location.search).has('share')){loadSharedAccount()}else{onAuthStateChanged(auth,async user=>{if(user){$('authActions').classList.remove('hide');$('ownerLoginBtn').disabled=true;$('logoutBtn').disabled=false;$('ownerLogin').classList.add('hide');$('ownerPanel').classList.remove('hide');$('customerPanel').classList.remove('hide');$('syncState').textContent='डेटा लोड हो रहा है…';try{await loadOwner()}catch(e){$('syncState').textContent='डेटा लोड नहीं हुआ: '+e.message}}else{$('authActions').classList.remove('hide');$('ownerLoginBtn').disabled=false;$('logoutBtn').disabled=true;$('ownerPanel').classList.add('hide');$('ownerLogin').classList.add('hide');$('customerPanel').classList.remove('hide');await readPublic()}});}
+if(new URLSearchParams(location.search).has('share')){loadSharedAccount().catch(e=>{console.error('Share page error:',e);$('shareStatus').textContent='हिसाब लोड नहीं हुआ';$('sharedLedger').textContent='ग्राहक का हिसाब लोड नहीं हो पाया। दुकान मालिक से नया शेयर लिंक बनवाएँ।';})}else{onAuthStateChanged(auth,async user=>{if(user){$('authActions').classList.remove('hide');$('ownerLoginBtn').disabled=true;$('logoutBtn').disabled=false;$('ownerLogin').classList.add('hide');$('ownerPanel').classList.remove('hide');$('customerPanel').classList.remove('hide');$('syncState').textContent='डेटा लोड हो रहा है…';try{await loadOwner()}catch(e){$('syncState').textContent='डेटा लोड नहीं हुआ: '+e.message}}else{$('authActions').classList.remove('hide');$('ownerLoginBtn').disabled=false;$('logoutBtn').disabled=true;$('ownerPanel').classList.add('hide');$('ownerLogin').classList.add('hide');$('customerPanel').classList.remove('hide');await readPublic()}});}
 let openOwnerPage='';
 document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{
  const next=openOwnerPage===b.dataset.page?'':b.dataset.page;
