@@ -19,9 +19,9 @@
 </section>
 <section id="ownerLogin" class="panel hide"><h2>दुकान लॉगिन</h2><p class="small">आप और आपके पार्टनर एक ही लॉगिन का उपयोग कर सकते हैं।</p><label>ईमेल</label><input id="email" type="email" value="malikmohit140@gmail.com" autocomplete="username"><label>पासवर्ड</label><input id="password" type="password" autocomplete="current-password"><button class="primary" id="loginBtn">लॉगिन करें</button><button id="forgotBtn">पासवर्ड भूल गए?</button><button id="backPublicBtn">ग्राहक पेज पर वापस</button><p id="loginMsg" class="small"></p></section>
 <section id="ownerPanel" class="hide">
-<div class="panel top"><div><strong>दुकान प्रबंधन</strong><div class="small" id="syncState">डेटा कनेक्ट हो रहा है…</div></div><button id="logoutBtn" class="danger">लॉगआउट</button></div>
-<nav><button class="tab active" data-page="rates">रेट लिस्ट</button><button class="tab" data-page="manage">रेट बदलें</button><button class="tab" data-page="rulesEdit">नियम बदलें</button><button class="tab" data-page="rent">ग्राहक खाते</button></nav>
-<section id="page-rates" class="panel"><div class="top"><h2>रेट लिस्ट का प्रीव्यू</h2><span class="pill">ग्राहक पेज पर यही दिखेगा</span></div><div id="ownerRatesView"></div><button onclick="window.print()">प्रिंट / PDF</button></section>
+<div class="panel top"><div><strong>दुकान प्रबंधन</strong><div class="small" id="syncState">डेटा कनेक्ट हो रहा है…</div></div></div>
+<nav><button class="tab" data-page="rates" aria-expanded="false">रेट लिस्ट</button><button class="tab" data-page="manage" aria-expanded="false">रेट बदलें</button><button class="tab" data-page="rulesEdit" aria-expanded="false">नियम बदलें</button><button class="tab" data-page="rent" aria-expanded="false">ग्राहक खाते</button></nav>
+<section id="page-rates" class="panel hide"><div class="top"><h2>रेट लिस्ट का प्रीव्यू</h2><span class="pill">ग्राहक पेज पर यही दिखेगा</span></div><div id="ownerRatesView"></div><button onclick="window.print()">प्रिंट / PDF</button></section>
 <section id="page-manage" class="panel hide"><h2>रेट बदलें / नया सामान जोड़ें</h2><p class="small">रेट बदलने पर ग्राहक पेज पर भी नया रेट दिखेगा।</p><div class="row"><div><label>सामान का नाम</label><input id="newName" placeholder="जैसे प्लेट"></div><div><label>रेट (₹)</label><input id="newRate" type="number" step="0.01" placeholder="जैसे 1.25"></div></div><label>रेट की इकाई / विवरण</label><input id="newUnit" placeholder="जैसे रुपये प्रति नग प्रतिदिन"><label>सूची / समूह का नाम</label><input id="newGroup" placeholder="जैसे दैनिक किराया या फोटो रेट"><button class="primary" id="saveRateBtn">रेट सेव करें</button><button id="clearRateBtn">नया रेट लिखें</button><div id="manageRates"></div></section>
 <section id="page-rulesEdit" class="panel hide"><h2>दुकान के नियम बदलें</h2><p class="small">हर नियम अलग लाइन में लिखें। सेव करने पर ग्राहक पेज पर भी अपडेट होगा।</p><label>नियम (एक लाइन में एक नियम)</label><textarea id="rulesText" rows="14"></textarea><label>जुर्माने / अतिरिक्त सूचना</label><input id="penaltyText"><button class="primary" id="saveRulesBtn">नियम सेव करें</button><p id="rulesMsg" class="small"></p></section>
 <section id="page-rent" class="panel hide">
@@ -43,6 +43,7 @@
 <p id="entryMsg" class="small"></p>
 <h3>चुने हुए ग्राहक का पूरा हिसाब</h3><div id="entries"></div>
 </section>
+<div class="panel" style="display:flex;justify-content:center;margin-top:18px;margin-bottom:18px"><button id="logoutBtn" class="danger" style="min-width:150px;padding:13px 22px">लॉगआउट</button></div>
 </section></main>
 <script type="module">
 import{initializeApp}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
@@ -193,7 +194,17 @@ $('loginBtn').onclick=async()=>{$('loginMsg').textContent='लॉगिन ह�
 $('forgotBtn').onclick=async()=>{const email=$('email').value.trim();if(!email){$('loginMsg').textContent='पहले ईमेल पता भरें।';return}try{await sendPasswordResetEmail(auth,email);$('loginMsg').textContent='यदि ईमेल पंजीकृत है, तो रीसेट लिंक भेज दिया गया है। Spam/Junk भी देखें।'}catch(e){$('loginMsg').textContent='रीसेट ईमेल नहीं भेजा जा सका: '+e.message}};
 $('logoutBtn').onclick=()=>signOut(auth);
 onAuthStateChanged(auth,async user=>{if(user){$('ownerLogin').classList.add('hide');$('ownerPanel').classList.remove('hide');$('syncState').textContent='डेटा लोड हो रहा है…';try{await loadOwner()}catch(e){$('syncState').textContent='डेटा लोड नहीं हुआ: '+e.message}}else{$('ownerPanel').classList.add('hide');$('ownerLogin').classList.add('hide');await readPublic()}});
-document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));b.classList.add('active');['rates','manage','rulesEdit','rent'].forEach(p=>$('page-'+p).classList.toggle('hide',p!==b.dataset.page))});
+let openOwnerPage='';
+document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{
+ const next=openOwnerPage===b.dataset.page?'':b.dataset.page;
+ openOwnerPage=next;
+ document.querySelectorAll('.tab').forEach(x=>{
+  const active=x.dataset.page===next;
+  x.classList.toggle('active',active);
+  x.setAttribute('aria-expanded',String(active));
+ });
+ ['rates','manage','rulesEdit','rent'].forEach(p=>$('page-'+p).classList.toggle('hide',p!==next));
+});
 $('saveRateBtn').onclick=async()=>{const name=$('newName').value.trim(),rate=$('newRate').value.trim(),unit=$('newUnit').value.trim(),group=$('newGroup').value.trim()||'आपके जोड़े हुए रेट';if(!name||rate===''||!Number.isFinite(Number(rate))){alert('सामान का नाम और सही रेट भरें');return}const i=$('saveRateBtn').dataset.edit;if(i!==undefined){rates[+i]={...rates[+i],name,rate,unit,group};delete $('saveRateBtn').dataset.edit}else rates.push({name,rate,unit,group});try{await saveRates();renderOwner();renderPublic();$('newName').value=$('newRate').value=$('newUnit').value=$('newGroup').value='';alert('रेट सेव हो गया')}catch(e){alert('सेव नहीं हुआ: '+e.message)}};
 $('clearRateBtn').onclick=()=>{$('newName').value=$('newRate').value=$('newUnit').value=$('newGroup').value='';delete $('saveRateBtn').dataset.edit};
 $('saveRulesBtn').onclick=async()=>{rules=$('rulesText').value.split('\n').map(x=>x.trim()).filter(Boolean);penalty=$('penaltyText').value.trim();try{await saveRules();renderPublic();$('rulesMsg').textContent='नियम सेव हो गए और ग्राहक पेज अपडेट हो गया।'}catch(e){$('rulesMsg').textContent='सेव नहीं हुए: '+e.message}};
