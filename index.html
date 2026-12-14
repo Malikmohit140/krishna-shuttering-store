@@ -12,8 +12,8 @@
 <main>
 <section id="customerPanel" class="panel">
 <div class="top"><div><h2>ग्राहक जानकारी</h2><div class="small">रेट या दुकान के नियम देखने के लिए नीचे चुनें।</div></div><span class="pill" id="publicSync">रेट लोड हो रहे हैं…</span></div>
-<div class="customer-switch" role="tablist" aria-label="ग्राहक जानकारी"><button type="button" id="showRatesBtn" class="active" aria-selected="true">रेट लिस्ट</button><button type="button" id="showRulesBtn" aria-selected="false">दुकान के नियम</button></div>
-<div id="publicRatesView" class="customer-view"><h2>दुकान की रेट लिस्ट</h2><div id="publicRates"></div></div>
+<div class="customer-switch" role="tablist" aria-label="ग्राहक जानकारी"><button type="button" id="showRatesBtn" aria-selected="false">रेट लिस्ट</button><button type="button" id="showRulesBtn" aria-selected="false">दुकान के नियम</button></div>
+<div id="publicRatesView" class="customer-view hide"><h2>दुकान की रेट लिस्ट</h2><div id="publicRates"></div></div>
 <div id="publicRulesView" class="customer-view hide"><h2>दुकान के नियम</h2><div id="publicRules"></div></div>
 <div class="no-print"><button class="primary" onclick="window.print()">प्रिंट / PDF सेव करें</button> <button id="ownerLoginBtn">दुकान मालिक लॉगिन</button></div>
 </section>
@@ -33,6 +33,7 @@
 <h3>ग्राहक का खाता चुनें</h3>
 <label>ग्राहक</label><select id="customerSelect"><option value="">पहले ग्राहक जोड़ें</option></select>
 <div id="customerAccounts"></div>
+<div id="archivedCustomers" class="small"></div>
 <div id="dispatchArea" class="hide">
 <h3>इस ग्राहक को नया सामान भेजें</h3>
 <div class="row"><div><label>सामान</label><select id="material"></select></div><div><label>भेजी गई मात्रा</label><input id="qty" type="number" min="1" step="1" placeholder="मात्रा"></div></div>
@@ -78,8 +79,9 @@ async function loadOwner(){
    if(!c){const ref=await addDoc(collection(db,'customers'),{name:String(e.customer).trim(),phone:'',createdAt:serverTimestamp()});c={id:ref.id,name:String(e.customer).trim(),phone:''};customers.push(c);}
    await updateDoc(doc(db,'entries',e.id),{customerId:c.id});e.customerId=c.id;
  }
- if(!selectedCustomerId&&customers.length)selectedCustomerId=customers[0].id;
- if(selectedCustomerId&&!customers.some(c=>c.id===selectedCustomerId))selectedCustomerId=customers[0]?.id||'';
+ const activeCustomers=customers.filter(c=>!c.archived);
+ if(!selectedCustomerId&&activeCustomers.length)selectedCustomerId=activeCustomers[0].id;
+ if(selectedCustomerId&&!activeCustomers.some(c=>c.id===selectedCustomerId))selectedCustomerId=activeCustomers[0]?.id||'';
  renderOwner();renderPublic();renderCustomerControls();renderEntries();
 }
 
@@ -126,15 +128,25 @@ function rentSummary(e){
   return {returned,outstanding,rent,days,rate};
 }
 function renderCustomerControls(){
- const sel=$('customerSelect');
- if(!customers.length){sel.innerHTML='<option value="">अभी कोई ग्राहक नहीं है</option>';$('dispatchArea').classList.add('hide');$('customerAccounts').innerHTML='<p class="small">पहले ऊपर नया ग्राहक जोड़ें।</p>';return;}
- sel.innerHTML=customers.map(c=>`<option value="${esc(c.id)}" ${c.id===selectedCustomerId?'selected':''}>${esc(c.name)}${c.phone?' • '+esc(c.phone):''}</option>`).join('');
- $('dispatchArea').classList.toggle('hide',!selectedCustomerId);
- $('customerAccounts').innerHTML='<div class="account-list">'+customers.map(c=>{
+ const sel=$('customerSelect'),active=customers.filter(c=>!c.archived),archived=customers.filter(c=>c.archived);
+ if(!active.length){sel.innerHTML='<option value="">अभी कोई सक्रिय ग्राहक नहीं है</option>';$('dispatchArea').classList.add('hide');$('customerAccounts').innerHTML='<p class="small">पहले ऊपर नया ग्राहक जोड़ें।</p>';}
+ else{
+  sel.innerHTML=active.map(c=>`<option value="${esc(c.id)}" ${c.id===selectedCustomerId?'selected':''}>${esc(c.name)}${c.phone?' • '+esc(c.phone):''}</option>`).join('');
+  $('dispatchArea').classList.toggle('hide',!selectedCustomerId);
+  $('customerAccounts').innerHTML='<div class="account-list">'+active.map(c=>{
    const mine=entries.filter(e=>e.customerId===c.id),total=mine.reduce((sum,e)=>sum+rentSummary(e).rent,0),out=mine.reduce((sum,e)=>sum+rentSummary(e).outstanding,0);
-   return `<button class="account-chip ${c.id===selectedCustomerId?'active':''}" data-customer="${esc(c.id)}"><b>${esc(c.name)}</b><br><span class="small">${mine.length} एंट्री • बाकी सामान ${out} • किराया ${money(total)}</span></button>`;
- }).join('')+'</div>';
- $('customerAccounts').querySelectorAll('[data-customer]').forEach(b=>b.onclick=()=>{selectedCustomerId=b.dataset.customer;$('customerSelect').value=selectedCustomerId;renderCustomerControls();renderEntries()});
+   return `<div class="rent-card"><button class="account-chip ${c.id===selectedCustomerId?'active':''}" style="width:100%;text-align:left" data-customer="${esc(c.id)}"><b>${esc(c.name)}</b><br><span class="small">${mine.length} एंट्री • बाकी सामान ${out} • किराया ${money(total)}</span></button><button class="danger" data-archive="${esc(c.id)}">ग्राहक हटाएँ</button></div>`;
+  }).join('')+'</div>';
+  $('customerAccounts').querySelectorAll('[data-customer]').forEach(b=>b.onclick=()=>{selectedCustomerId=b.dataset.customer;$('customerSelect').value=selectedCustomerId;renderCustomerControls();renderEntries()});
+  $('customerAccounts').querySelectorAll('[data-archive]').forEach(b=>b.onclick=async()=>{
+   const c=customers.find(x=>x.id===b.dataset.archive);if(!c)return;
+   if(!confirm(`क्या “${c.name}” को ग्राहक सूची से हटाना है? उसका पुराना हिसाब सुरक्षित रहेगा और जरूरत पड़ने पर वापस लाया जा सकेगा।`))return;
+   try{b.disabled=true;await updateDoc(doc(db,'customers',c.id),{archived:true,archivedAt:new Date().toISOString()});c.archived=true;if(selectedCustomerId===c.id)selectedCustomerId=active.find(x=>x.id!==c.id)?.id||'';renderCustomerControls();renderEntries();}
+   catch(err){b.disabled=false;alert('ग्राहक नहीं हट पाया: '+err.message)}
+  });
+ }
+ $('archivedCustomers').innerHTML=archived.length?'<h3>हटाए गए ग्राहक (पुराना हिसाब सुरक्षित)</h3>'+archived.map(c=>`<div class="item"><b>${esc(c.name)}</b> <button data-restore="${esc(c.id)}">वापस जोड़ें</button></div>`).join(''):'';
+ $('archivedCustomers').querySelectorAll('[data-restore]').forEach(b=>b.onclick=async()=>{const c=customers.find(x=>x.id===b.dataset.restore);if(!c)return;try{await updateDoc(doc(db,'customers',c.id),{archived:false});c.archived=false;if(!selectedCustomerId)selectedCustomerId=c.id;renderCustomerControls();renderEntries()}catch(err){alert('ग्राहक वापस नहीं जुड़ पाया: '+err.message)}});
 }
 function renderEntries(){
  const host=$('entries'),customer=customers.find(c=>c.id===selectedCustomerId);
@@ -162,8 +174,20 @@ function renderEntries(){
   catch(err){btn.disabled=false;alert('वापसी सेव नहीं हुई: '+err.message);}
  });
 }
-function showCustomerView(which){const ratesOn=which==='rates';$('publicRatesView').classList.toggle('hide',!ratesOn);$('publicRulesView').classList.toggle('hide',ratesOn);$('showRatesBtn').classList.toggle('active',ratesOn);$('showRulesBtn').classList.toggle('active',!ratesOn);$('showRatesBtn').setAttribute('aria-selected',String(ratesOn));$('showRulesBtn').setAttribute('aria-selected',String(!ratesOn));}
-$('showRatesBtn').onclick=()=>showCustomerView('rates');$('showRulesBtn').onclick=()=>showCustomerView('rules');
+let openCustomerView='';
+function showCustomerView(which){
+ const next=openCustomerView===which?'':which;
+ openCustomerView=next;
+ const ratesOn=next==='rates',rulesOn=next==='rules';
+ $('publicRatesView').classList.toggle('hide',!ratesOn);
+ $('publicRulesView').classList.toggle('hide',!rulesOn);
+ $('showRatesBtn').classList.toggle('active',ratesOn);
+ $('showRulesBtn').classList.toggle('active',rulesOn);
+ $('showRatesBtn').setAttribute('aria-selected',String(ratesOn));
+ $('showRulesBtn').setAttribute('aria-selected',String(rulesOn));
+}
+$('showRatesBtn').onclick=()=>showCustomerView('rates');
+$('showRulesBtn').onclick=()=>showCustomerView('rules');
 $('ownerLoginBtn').onclick=()=>{$('ownerLogin').classList.remove('hide');$('email').focus()};$('backPublicBtn').onclick=()=>$('ownerLogin').classList.add('hide');
 $('loginBtn').onclick=async()=>{$('loginMsg').textContent='लॉगिन हो रहा है…';try{await signInWithEmailAndPassword(auth,$('email').value.trim(),$('password').value);$('loginMsg').textContent=''}catch(e){$('loginMsg').textContent='लॉगिन नहीं हुआ: '+e.message}};
 $('forgotBtn').onclick=async()=>{const email=$('email').value.trim();if(!email){$('loginMsg').textContent='पहले ईमेल पता भरें।';return}try{await sendPasswordResetEmail(auth,email);$('loginMsg').textContent='यदि ईमेल पंजीकृत है, तो रीसेट लिंक भेज दिया गया है। Spam/Junk भी देखें।'}catch(e){$('loginMsg').textContent='रीसेट ईमेल नहीं भेजा जा सका: '+e.message}};
