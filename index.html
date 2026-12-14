@@ -48,7 +48,8 @@ main{max-width:900px;padding:14px}
 @media(max-width:520px){#ownerPanel nav{grid-template-columns:repeat(2,minmax(0,1fr))}#ownerPanel nav .tab{min-height:44px;font-size:13px}#ownerPanel .panel{padding:13px}#ownerPanel .rent-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
 
-/* Version 14: compact bilingual-free auth controls and owner-first layout */
+/* Version 14: compact bilingual-free auth controls and owner-first layout
+/* Version 15: customer payment ledger and outstanding balance */ */
 .auth-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0 14px;padding:10px;background:#e7edf4;border:1px solid #d6e0ea;border-radius:14px;box-shadow:0 3px 12px #183b5610}
 .auth-actions button{margin:0;min-height:46px;font-size:15px;font-weight:800;letter-spacing:.2px;border-radius:10px}
 .auth-actions .auth-login{background:linear-gradient(120deg,#1c4968,#183b56);color:#fff;box-shadow:0 3px 8px #183b5624}
@@ -85,6 +86,13 @@ main{max-width:900px;padding:14px}
 <label>भेजने की तारीख</label><input id="outDate" type="date">
 <button class="primary" id="saveEntry">इस ग्राहक के खाते में एंट्री सेव करें</button>
 </div>
+<div id="paymentBox" class="mutedbox" style="margin-top:12px">
+<h3 style="margin-top:0">ग्राहक से मिला भुगतान दर्ज करें</h3>
+<p class="small">यहाँ जमा हुई रकम लिखें। यह किराये से घटकर बाकी बकाया अपने-आप दिखाएगी।</p>
+<div class="row"><div><label>जमा रकम (₹)</label><input id="paymentAmount" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="जैसे 5000"></div><div><label>भुगतान की तारीख</label><input id="paymentDate" type="date"></div></div>
+<label>नोट / तरीका (वैकल्पिक)</label><input id="paymentNote" placeholder="जैसे नकद / UPI">
+<button class="primary" id="savePayment">भुगतान सेव करें</button><p id="paymentMsg" class="small"></p>
+</div>
 <p id="entryMsg" class="small"></p>
 <h3>चुने हुए ग्राहक का पूरा हिसाब</h3><div id="entries"></div>
 </section>
@@ -101,7 +109,7 @@ main{max-width:900px;padding:14px}
 <script type="module">
 import{initializeApp}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import{getAuth,signInWithEmailAndPassword,sendPasswordResetEmail,onAuthStateChanged,signOut}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import{getFirestore,doc,getDoc,setDoc,collection,addDoc,getDocs,query,orderBy,serverTimestamp,updateDoc,arrayUnion}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import{getFirestore,doc,getDoc,setDoc,collection,addDoc,getDocs,query,orderBy,serverTimestamp,updateDoc,arrayUnion,arrayRemove}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 const firebaseConfig={apiKey:"AIzaSyALeScZHlV3X9qhpApNTB50bZNBadLFPkI",authDomain:"krishna-shuttering-store.firebaseapp.com",projectId:"krishna-shuttering-store",storageBucket:"krishna-shuttering-store.firebasestorage.app",messagingSenderId:"624599742830",appId:"1:624599742830:web:5a4c9e9b81ce49b85ea97f",measurementId:"G-BFLBLSQCF2"};
 const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app),$=id=>document.getElementById(id);
 const initialRates=[
@@ -184,7 +192,7 @@ function rentSummary(e){
 async function sharePayloadForCustomer(customerId){
  const c=customers.find(x=>x.id===customerId);if(!c)throw new Error('ग्राहक नहीं मिला।');
  const mine=entries.filter(e=>e.customerId===customerId).map(e=>({id:e.id,material:e.material||'सामान',qty:Number(e.qty)||0,outDate:e.outDate||'',rate:Number(e.rate??((rates.find(x=>x.name===e.material)||{}).rate))||0,returns:Array.isArray(e.returns)?e.returns:[]}));
- return {active:true,customerId:c.id,customerName:c.name,entries:mine,rates:rates.map(x=>({name:x.name,rate:x.rate})),updatedAt:serverTimestamp()};
+ return {active:true,customerId:c.id,customerName:c.name,entries:mine,payments:Array.isArray(c.payments)?c.payments:[],rates:rates.map(x=>({name:x.name,rate:x.rate})),updatedAt:serverTimestamp()};
 }
 async function refreshCustomerShare(customerId){
  const c=customers.find(x=>x.id===customerId);if(!c||!c.shareToken)return;
@@ -220,10 +228,11 @@ async function loadSharedAccount(){
  try{
   const snap=await getDoc(doc(db,'customerShares',token));
   if(!snap.exists()||snap.data().active!==true){$('shareStatus').textContent='लिंक बंद है';$('sharedLedger').textContent='यह ग्राहक लिंक बंद कर दिया गया है या सही नहीं है।';return;}
-  const data=snap.data();rates=Array.isArray(data.rates)?data.rates:rates;entries=Array.isArray(data.entries)?data.entries:[];
+  const data=snap.data();rates=Array.isArray(data.rates)?data.rates:rates;entries=Array.isArray(data.entries)?data.entries:[];const payments=Array.isArray(data.payments)?data.payments:[];
   $('shareCustomerTitle').textContent=(data.customerName||'ग्राहक')+' का हिसाब';
-  const list=entries,total=list.reduce((a,e)=>a+rentSummary(e).rent,0),sent=list.reduce((a,e)=>a+(Number(e.qty)||0),0),returned=list.reduce((a,e)=>a+rentSummary(e).returned,0),out=list.reduce((a,e)=>a+rentSummary(e).outstanding,0);
-  let html='<div class="mutedbox"><div class="rent-stats"><div class="rent-stat"><span class="small">कुल भेजा</span><b>'+sent+'</b></div><div class="rent-stat"><span class="small">कुल वापस</span><b>'+returned+'</b></div><div class="rent-stat"><span class="small">बाकी सामान</span><b>'+out+'</b></div><div class="rent-stat"><span class="small">कुल किराया</span><b>'+money(total)+'</b></div></div></div>';
+  const list=entries,total=list.reduce((a,e)=>a+rentSummary(e).rent,0),sent=list.reduce((a,e)=>a+(Number(e.qty)||0),0),returned=list.reduce((a,e)=>a+rentSummary(e).returned,0),out=list.reduce((a,e)=>a+rentSummary(e).outstanding,0),paid=payments.reduce((a,p)=>a+(Number(p.amount)||0),0),balance=total-paid;
+  let html='<div class="mutedbox"><div class="rent-stats"><div class="rent-stat"><span class="small">कुल भेजा</span><b>'+sent+'</b></div><div class="rent-stat"><span class="small">कुल वापस</span><b>'+returned+'</b></div><div class="rent-stat"><span class="small">बाकी सामान</span><b>'+out+'</b></div><div class="rent-stat"><span class="small">कुल किराया</span><b>'+money(total)+'</b></div><div class="rent-stat"><span class="small">जमा भुगतान</span><b>'+money(paid)+'</b></div><div class="rent-stat"><span class="small">बाकी बकाया</span><b>'+money(Math.max(0,balance))+'</b></div></div></div>';
+  html+='<h3>भुगतान का रिकॉर्ड</h3>'+(payments.length?payments.slice().sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))).map(p=>'<div class="item"><b>'+money(p.amount)+'</b> • '+esc(p.date||'')+(p.note?' • '+esc(p.note):'')+'</div>').join(''):'<p class="small">अभी कोई भुगतान दर्ज नहीं है।</p>');
   if(!list.length)html+='<p class="small">अभी कोई सामान एंट्री नहीं है।</p>';
   html+=list.map(e=>{const z=rentSummary(e),ret=(e.returns||[]).map(r=>'<div class="small">वापसी: '+esc(r.qty)+' नग • '+esc(r.date)+'</div>').join('');return '<div class="rent-card"><div class="rent-head"><b>'+esc(e.material)+'</b><span class="pill">रेट '+money(z.rate)+' / नग / दिन</span></div><div class="small">भेजा: '+esc(e.outDate)+' • कुल मात्रा: '+esc(e.qty)+' नग</div><div class="rent-stats"><div class="rent-stat"><span class="small">दिन</span><b>'+z.days+'</b></div><div class="rent-stat"><span class="small">वापस</span><b>'+z.returned+'</b></div><div class="rent-stat"><span class="small">बाकी</span><b>'+z.outstanding+'</b></div><div class="rent-stat"><span class="small">किराया</span><b>'+money(z.rent)+'</b></div></div>'+ret+'</div>';}).join('');
   $('sharedLedger').innerHTML=html;$('shareStatus').textContent='अपडेटेड हिसाब';
@@ -236,8 +245,8 @@ function renderCustomerControls(){
   sel.innerHTML=active.map(c=>`<option value="${esc(c.id)}" ${c.id===selectedCustomerId?'selected':''}>${esc(c.name)}${c.phone?' • '+esc(c.phone):''}</option>`).join('');
   $('dispatchArea').classList.toggle('hide',!selectedCustomerId);
   $('customerAccounts').innerHTML='<div class="account-list">'+active.map(c=>{
-   const mine=entries.filter(e=>e.customerId===c.id),total=mine.reduce((sum,e)=>sum+rentSummary(e).rent,0),out=mine.reduce((sum,e)=>sum+rentSummary(e).outstanding,0);
-   return `<div class="rent-card"><button class="account-chip ${c.id===selectedCustomerId?'active':''}" style="width:100%;text-align:left" data-customer="${esc(c.id)}"><b>${esc(c.name)}</b><br><span class="small">${mine.length} एंट्री • बाकी सामान ${out} • किराया ${money(total)}</span></button><button class="danger" data-archive="${esc(c.id)}">ग्राहक हटाएँ</button></div>`;
+   const mine=entries.filter(e=>e.customerId===c.id),total=mine.reduce((sum,e)=>sum+rentSummary(e).rent,0),out=mine.reduce((sum,e)=>sum+rentSummary(e).outstanding,0),paid=(Array.isArray(c.payments)?c.payments:[]).reduce((sum,p)=>sum+(Number(p.amount)||0),0),due=Math.max(0,total-paid);
+   return `<div class="rent-card"><button class="account-chip ${c.id===selectedCustomerId?'active':''}" style="width:100%;text-align:left" data-customer="${esc(c.id)}"><b>${esc(c.name)}</b><br><span class="small">${mine.length} एंट्री • बाकी सामान ${out} • किराया ${money(total)} • जमा ${money(paid)} • बकाया ${money(due)}</span></button><button class="danger" data-archive="${esc(c.id)}">ग्राहक हटाएँ</button></div>`;
   }).join('')+'</div>';
   $('customerAccounts').querySelectorAll('[data-customer]').forEach(b=>b.onclick=()=>{selectedCustomerId=b.dataset.customer;$('customerSelect').value=selectedCustomerId;renderCustomerControls();renderEntries()});
   renderShareControls();
@@ -251,17 +260,26 @@ function renderCustomerControls(){
  $('archivedCustomers').innerHTML=archived.length?'<h3>हटाए गए ग्राहक (पुराना हिसाब सुरक्षित)</h3>'+archived.map(c=>`<div class="item"><b>${esc(c.name)}</b> <button data-restore="${esc(c.id)}">वापस जोड़ें</button></div>`).join(''):'';
  $('archivedCustomers').querySelectorAll('[data-restore]').forEach(b=>b.onclick=async()=>{const c=customers.find(x=>x.id===b.dataset.restore);if(!c)return;try{await updateDoc(doc(db,'customers',c.id),{archived:false});c.archived=false;if(!selectedCustomerId)selectedCustomerId=c.id;renderCustomerControls();renderEntries()}catch(err){alert('ग्राहक वापस नहीं जुड़ पाया: '+err.message)}});
 }
+function bindPaymentDelete(){
+ $('entries').querySelectorAll('[data-payment-delete]').forEach(btn=>btn.onclick=async()=>{
+  const customer=customers.find(c=>c.id===selectedCustomerId);if(!customer)return;
+  const id=btn.dataset.paymentDelete;if(!id||!confirm('क्या यह भुगतान रिकॉर्ड हटाना है?'))return;
+  try{btn.disabled=true;const current=Array.isArray(customer.payments)?customer.payments:[],target=current.find(p=>p.id===id);if(!target)return;await updateDoc(doc(db,'customers',customer.id),{payments:arrayRemove(target)});customer.payments=current.filter(p=>p.id!==id);renderCustomerControls();renderEntries();await refreshCustomerShare(customer.id);}
+  catch(err){btn.disabled=false;alert('भुगतान रिकॉर्ड नहीं हट पाया: '+err.message);}
+ });
+}
 function renderEntries(){
  const host=$('entries'),customer=customers.find(c=>c.id===selectedCustomerId);
  if(!customer){host.innerHTML='<p class="small">खाता देखने के लिए ग्राहक चुनें।</p>';return;}
  const list=entries.filter(e=>e.customerId===selectedCustomerId);
  const totalRent=list.reduce((sum,e)=>sum+rentSummary(e).rent,0),out=list.reduce((sum,e)=>sum+rentSummary(e).outstanding,0);
- const sent=list.reduce((sum,e)=>sum+(Number(e.qty)||0),0),returned=list.reduce((sum,e)=>sum+rentSummary(e).returned,0);
+ const sent=list.reduce((sum,e)=>sum+(Number(e.qty)||0),0),returned=list.reduce((sum,e)=>sum+rentSummary(e).returned,0),payments=Array.isArray(customer.payments)?customer.payments:[],paid=payments.reduce((sum,p)=>sum+(Number(p.amount)||0),0),balance=totalRent-paid;
  const summary=`<div class="mutedbox"><b>${esc(customer.name)} का खाता</b><div class="rent-stats">
  <div class="rent-stat"><span class="small">कुल भेजा</span><b>${sent}</b></div><div class="rent-stat"><span class="small">कुल वापस</span><b>${returned}</b></div>
- <div class="rent-stat"><span class="small">बाकी सामान</span><b>${out}</b></div><div class="rent-stat"><span class="small">कुल किराया</span><b>${money(totalRent)}</b></div></div></div>`;
- if(!list.length){host.innerHTML=summary+'<p class="small">इस ग्राहक के खाते में अभी कोई सामान एंट्री नहीं है। ऊपर से सामान भेजें।</p>';return;}
- host.innerHTML=summary+list.map(e=>{
+ <div class="rent-stat"><span class="small">बाकी सामान</span><b>${out}</b></div><div class="rent-stat"><span class="small">कुल किराया</span><b>${money(totalRent)}</b></div><div class="rent-stat"><span class="small">जमा भुगतान</span><b>${money(paid)}</b></div><div class="rent-stat"><span class="small">बाकी बकाया</span><b>${money(Math.max(0,balance))}</b></div></div></div>`;
+ const paymentHistory=payments.length?payments.slice().sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))).map(p=>`<div class="item"><b>${money(p.amount)}</b> • ${esc(p.date||'')}${p.note?' • '+esc(p.note):''} <button class="danger" data-payment-delete="${esc(p.id||'')}">हटाएँ</button></div>`).join(''):'<p class="small">अभी कोई भुगतान दर्ज नहीं है।</p>';
+ if(!list.length){host.innerHTML=summary+'<h3>भुगतान का रिकॉर्ड</h3>'+paymentHistory+'<p class="small">इस ग्राहक के खाते में अभी कोई सामान एंट्री नहीं है। ऊपर से सामान भेजें।</p>';bindPaymentDelete();return;}
+ host.innerHTML=summary+'<h3>भुगतान का रिकॉर्ड</h3>'+paymentHistory+list.map(e=>{
   const z=rentSummary(e),id=esc(e.id),returns=(Array.isArray(e.returns)?e.returns:[]).map(r=>`<div class="small">वापसी: ${esc(r.qty)} नग • ${esc(r.date)}</div>`).join('');
   const materialOptions=rates.map(x=>`<option value="${esc(x.name)}" ${x.name===(e.material||'')?'selected':''}>${esc(x.name)}</option>`).join('');
   const earliestReturn=(e.returns||[]).map(r=>r.date).filter(Boolean).sort()[0]||todayISO();
@@ -272,6 +290,7 @@ function renderEntries(){
   <div class="edit-form hide" id="editform-${id}"><div class="row"><div><label>सामान</label><select id="editmaterial-${id}">${materialOptions}</select></div><div><label>कुल भेजी मात्रा</label><input type="number" min="${z.returned}" step="1" id="editqty-${id}" value="${Number(e.qty)||0}"></div></div><div class="row"><div><label>भेजने की तारीख</label><input type="date" id="editdate-${id}" min="" max="${esc(earliestReturn)}" value="${esc(e.outDate||'')}"></div><div><label>प्रति नग दैनिक रेट (₹)</label><input type="number" min="0" step="0.01" id="editrate-${id}" value="${esc(z.rate)}"></div></div><button class="primary" data-edit-save="${id}">सुधार सेव करें</button><button type="button" data-edit-cancel="${id}">रद्द करें</button><p class="small">पुरानी वापसी की एंट्री सुरक्षित रहेगी। कुल मात्रा, वापस हो चुकी मात्रा से कम नहीं रख सकते।</p></div>
   ${z.outstanding>0?`<div class="return-form"><div><label>अब वापस मात्रा</label><input type="number" min="1" max="${z.outstanding}" step="1" id="retqty-${id}" placeholder="मात्रा"></div><div><label>वापसी तारीख</label><input type="date" id="retdate-${id}" min="${esc(e.outDate||'')}" max="${todayISO()}" value="${todayISO()}"></div><button class="primary" data-return="${id}">वापसी सेव</button></div>`:'<span class="pill">पूरा सामान वापस</span>'}</div>`;
  }).join('');
+ bindPaymentDelete();
  host.querySelectorAll('[data-edit-show]').forEach(btn=>btn.onclick=()=>{$(`editform-${btn.dataset.editShow}`).classList.remove('hide');});
  host.querySelectorAll('[data-edit-cancel]').forEach(btn=>btn.onclick=()=>{$(`editform-${btn.dataset.editCancel}`).classList.add('hide');});
  host.querySelectorAll('[data-edit-save]').forEach(btn=>btn.onclick=async()=>{
@@ -333,6 +352,16 @@ $('addCustomerBtn').onclick=async()=>{
 };
 $('customerSelect').onchange=()=>{selectedCustomerId=$('customerSelect').value;renderCustomerControls();renderEntries()};
 $('makeShareBtn').onclick=createOrUpdateCustomerShare;$('revokeShareBtn').onclick=revokeCustomerShare;
+$('paymentDate').value=todayISO();
+$('savePayment').onclick=async()=>{
+ const customer=customers.find(c=>c.id===selectedCustomerId),amount=Number($('paymentAmount').value),date=$('paymentDate').value,note=$('paymentNote').value.trim();
+ if(!customer){alert('पहले ग्राहक का खाता चुनें।');return;}
+ if(!Number.isFinite(amount)||amount<=0||!date||date>todayISO()){alert('सही जमा रकम और तारीख भरें।');return;}
+ const payments=Array.isArray(customer.payments)?customer.payments:[];
+ const payment={id:(crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random().toString(16).slice(2)),amount,date,note,createdAt:new Date().toISOString()};
+ try{$('savePayment').disabled=true;await updateDoc(doc(db,'customers',customer.id),{payments:arrayUnion(payment)});customer.payments=[...payments,payment];$('paymentAmount').value='';$('paymentNote').value='';$('paymentMsg').textContent='भुगतान सेव हो गया।';renderCustomerControls();renderEntries();await refreshCustomerShare(customer.id);}
+ catch(e){$('paymentMsg').textContent='भुगतान सेव नहीं हुआ: '+e.message;}finally{$('savePayment').disabled=false;}
+};
 $('saveEntry').onclick=async()=>{
  const customer=customers.find(c=>c.id===selectedCustomerId),material=$('material').value,qty=Number($('qty').value),outDate=$('outDate').value,rate=Number((rates.find(x=>x.name===material)||{}).rate);
  if(!customer){alert('पहले ग्राहक का खाता चुनें।');return;}if(!Number.isInteger(qty)||qty<1||!outDate||!Number.isFinite(rate)){alert('सही मात्रा, तारीख और सामान का रेट जाँचें');return;}if(outDate>todayISO()){alert('भेजने की तारीख भविष्य की नहीं हो सकती');return;}
