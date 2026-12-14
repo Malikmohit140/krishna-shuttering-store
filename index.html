@@ -74,7 +74,7 @@ main{max-width:900px;padding:14px}
 <section id="ownerLogin" class="panel hide"><h2>Login</h2><p class="small">आप और आपके पार्टनर एक ही लॉगिन का उपयोग कर सकते हैं।</p><label>ईमेल</label><input id="email" type="email" value="malikmohit140@gmail.com" autocomplete="username"><label>पासवर्ड</label><input id="password" type="password" autocomplete="current-password"><button class="primary" id="loginBtn">लॉगिन करें</button><button id="forgotBtn">पासवर्ड भूल गए?</button><button id="backPublicBtn">ग्राहक पेज पर वापस</button><p id="loginMsg" class="small"></p></section>
 <section id="ownerPanel" class="hide">
 <div class="panel top"><div><strong>दुकान प्रबंधन</strong><div class="small" id="syncState">डेटा कनेक्ट हो रहा है…</div></div></div>
-<section id="ownerDashboard" class="panel"><div class="top"><div><h2 style="margin:0">दुकान का पूरा हिसाब</h2><div class="small">एक नजर में आपकी दुकान की स्थिति</div></div><span class="pill" id="dashboardDate"></span></div>
+<section id="ownerDashboard" class="panel hide"><div class="top"><div><h2 style="margin:0">दुकान का पूरा हिसाब</h2><div class="small">एक नजर में आपकी दुकान की स्थिति</div></div><span class="pill" id="dashboardDate"></span></div>
 <div class="dashboard-grid">
 <div class="dashboard-card"><span>कुल चालू ग्राहक</span><b id="dashCustomers">0</b></div>
 <div class="dashboard-card"><span>कुल किराया बना</span><b id="dashRent">₹0</b></div>
@@ -86,7 +86,7 @@ main{max-width:900px;padding:14px}
 <div class="dashboard-card"><span>स्टॉक रजिस्टर में कुल नग</span><b id="dashStock">0</b></div>
 <div class="dashboard-card"><span>ग्राहकों के पास बाकी नग*</span><b id="dashWithCustomers">0</b></div>
 </div><p class="small">*ग्राहकों के पास बाकी नग किराया एंट्री से गिने गए हैं। स्टॉक रजिस्टर अभी अलग मैन्युअल हिसाब है; दोनों का मिलान अपने-आप नहीं किया जाता।</p></section>
-<nav><button class="tab" data-page="rates" aria-expanded="false">रेट लिस्ट</button><button class="tab" data-page="manage" aria-expanded="false">रेट बदलें</button><button class="tab" data-page="rulesEdit" aria-expanded="false">नियम बदलें</button><button class="tab" data-page="rent" aria-expanded="false">ग्राहक खाते</button><button class="tab" data-page="cash" aria-expanded="false">आमदनी / खर्च</button><button class="tab" data-page="inventory" aria-expanded="false">मेरा स्टॉक / सामान</button><button class="tab" data-page="backup" aria-expanded="false">बैकअप / रिपोर्ट</button></nav>
+<nav><button class="tab" data-page="dashboard" aria-expanded="false">दुकान का पूरा हिसाब</button><button class="tab" data-page="rates" aria-expanded="false">रेट लिस्ट</button><button class="tab" data-page="manage" aria-expanded="false">रेट बदलें</button><button class="tab" data-page="rulesEdit" aria-expanded="false">नियम बदलें</button><button class="tab" data-page="rent" aria-expanded="false">ग्राहक खाते</button><button class="tab" data-page="cash" aria-expanded="false">आमदनी / खर्च</button><button class="tab" data-page="inventory" aria-expanded="false">मेरा स्टॉक / सामान</button><button class="tab" data-page="backup" aria-expanded="false">बैकअप / रिपोर्ट</button></nav>
 <section id="page-rates" class="panel hide"><div class="top"><h2>रेट लिस्ट का प्रीव्यू</h2><span class="pill">ग्राहक पेज पर यही दिखेगा</span></div><div id="ownerRatesView"></div><button onclick="window.print()">प्रिंट / PDF</button></section>
 <section id="page-manage" class="panel hide"><h2>रेट बदलें / नया सामान जोड़ें</h2><p class="small">रेट बदलने पर ग्राहक पेज पर भी नया रेट दिखेगा।</p><div class="row"><div><label>सामान का नाम</label><input id="newName" placeholder="जैसे प्लेट"></div><div><label>रेट (₹)</label><input id="newRate" type="number" step="0.01" placeholder="जैसे 1.25"></div></div><label>रेट की इकाई / विवरण</label><input id="newUnit" placeholder="जैसे रुपये प्रति नग प्रतिदिन"><label>सूची / समूह का नाम</label><input id="newGroup" placeholder="जैसे दैनिक किराया या फोटो रेट"><button class="primary" id="saveRateBtn">रेट सेव करें</button><button id="clearRateBtn">नया रेट लिखें</button><div id="manageRates"></div></section>
 <section id="page-rulesEdit" class="panel hide"><h2>दुकान के नियम बदलें</h2><p class="small">हर नियम अलग लाइन में लिखें। सेव करने पर ग्राहक पेज पर भी अपडेट होगा।</p><label>नियम (एक लाइन में एक नियम)</label><textarea id="rulesText" rows="14"></textarea><label>जुर्माने / अतिरिक्त सूचना</label><input id="penaltyText"><button class="primary" id="saveRulesBtn">नियम सेव करें</button><p id="rulesMsg" class="small"></p></section>
@@ -527,7 +527,7 @@ document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{
   x.classList.toggle('active',active);
   x.setAttribute('aria-expanded',String(active));
  });
- ['rates','manage','rulesEdit','rent','cash','inventory','backup'].forEach(p=>$('page-'+p).classList.toggle('hide',p!==next));if(next==='cash')renderCash();if(next==='inventory')renderInventory();
+ $('ownerDashboard').classList.toggle('hide',next!=='dashboard');['rates','manage','rulesEdit','rent','cash','inventory','backup'].forEach(p=>$('page-'+p).classList.toggle('hide',p!==next));if(next==='cash')renderCash();if(next==='inventory')renderInventory();
 });
 $('cashMonth').value=todayISO().slice(0,7);$('cashInDate').value=$('cashOutDate').value=todayISO();
 $('cashMonth').onchange=renderCash;
