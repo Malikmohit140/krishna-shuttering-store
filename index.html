@@ -24,7 +24,7 @@ table{width:100%;border-collapse:collapse;font-size:13px}td,th{border:1px solid 
 <h2>दुकान लॉगिन</h2><p class="small">आप और आपके पार्टनर एक ही लॉगिन का उपयोग कर सकते हैं।</p>
 <label>ईमेल</label><input id="email" type="email" value="malikmohit140@gmail.com" autocomplete="username">
 <label>पासवर्ड</label><input id="password" type="password" autocomplete="current-password">
-<button class="primary" id="loginBtn">लॉगिन करें</button><p id="loginMsg" class="small"></p>
+<button class="primary" id="loginBtn">लॉगिन करें</button> <button type="button" id="forgotBtn">पासवर्ड भूल गए?</button><p id="loginMsg" class="small"></p>
 </section>
 <section id="app" class="hide">
 <div class="topline panel"><div><strong id="hello">दुकान प्रबंधन</strong><div class="small" id="syncState">डेटा कनेक्ट हो रहा है…</div></div><button id="logoutBtn" class="danger">लॉगआउट</button></div>
@@ -48,7 +48,7 @@ table{width:100%;border-collapse:collapse;font-size:13px}td,th{border:1px solid 
 </main>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getAuth, signInWithEmailAndPassword, sendPasswordResetEmail, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { getFirestore, doc, getDoc, setDoc, collection, addDoc, getDocs, query, orderBy, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const firebaseConfig = {
@@ -134,6 +134,7 @@ async function loadData(){
 }
 function renderEntries(){$("entries").innerHTML=entries.map(e=>`<div class="item"><strong>${e.customer||"ग्राहक"} — ${e.material||""}</strong><span>${e.qty||0} नग • ${e.outDate||""}</span></div>`).join("")}
 $("loginBtn").onclick=async()=>{ $("loginMsg").textContent="लॉगिन हो रहा है…";try{await signInWithEmailAndPassword(auth,$("email").value.trim(),$("password").value);$("loginMsg").textContent=""}catch(e){$("loginMsg").textContent="लॉगिन नहीं हुआ: "+e.message}};
+$("forgotBtn").onclick=async()=>{const email=$("email").value.trim();if(!email){$("loginMsg").textContent="पहले अपना ईमेल पता भरें।";$("email").focus();return} $("loginMsg").textContent="पासवर्ड रीसेट ईमेल भेजा जा रहा है…";try{await sendPasswordResetEmail(auth,email);$("loginMsg").textContent="यदि यह ईमेल Firebase में पंजीकृत है, तो पासवर्ड रीसेट करने का लिंक आपके इनबॉक्स में भेज दिया गया है। Spam/Junk फ़ोल्डर भी जाँचें।"}catch(e){$("loginMsg").textContent="रीसेट ईमेल नहीं भेजा जा सका: "+e.message}};
 $("logoutBtn").onclick=()=>signOut(auth);
 onAuthStateChanged(auth,async user=>{if(user){$("login").classList.add("hide");$("app").classList.remove("hide");$("hello").textContent="दुकान प्रबंधन";$("syncState").textContent="ऑनलाइन डेटा लोड हो रहा है…";try{await loadData()}catch(e){$("syncState").textContent="डेटा लोड नहीं हुआ: "+e.message}}else{$("login").classList.remove("hide");$("app").classList.add("hide")}});
 document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>{document.querySelectorAll(".tab").forEach(x=>x.classList.remove("active"));b.classList.add("active");["rates","rules","manage","rent"].forEach(p=>$("page-"+p).classList.toggle("hide",p!==b.dataset.page))});
