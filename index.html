@@ -214,10 +214,18 @@ async function loadOwner(){
  if(inventorySnap.exists()){const iv=inventorySnap.data();inventoryItems=Array.isArray(iv.items)?iv.items:[];inventoryMovements=Array.isArray(iv.movements)?iv.movements:[];}else{inventoryItems=[];inventoryMovements=[];}
  if(r.exists()&&Array.isArray(r.data().items))rates=r.data().items;else await saveRates();
  if(s.exists()){rules=Array.isArray(s.data().items)?s.data().items:initialRules;penalty=s.data().penalty||penalty}else await saveRules();
- let cs=await getDocs(query(collection(db,'customers'),orderBy('createdAt','asc')));
+ // सभी ग्राहक और एंट्री पढ़ें। orderBy('createdAt') पुराने रिकॉर्डों को
+ // छाँटकर बाहर कर सकता है यदि उनमें createdAt फील्ड मौजूद न हो।
+ const [cs,es]=await Promise.all([
+  getDocs(collection(db,'customers')),
+  getDocs(collection(db,'entries'))
+ ]);
  customers=cs.docs.map(d=>({id:d.id,...d.data()}));
- const es=await getDocs(query(collection(db,'entries'),orderBy('createdAt','desc')));
  entries=es.docs.map(d=>({id:d.id,...d.data()}));
+ // तारीख मौजूद हो तो स्क्रीन पर नए रिकॉर्ड पहले दिखाएँ; बिना तारीख वाले रिकॉर्ड भी रहें।
+ const stamp=v=>v?.toMillis?v.toMillis():(v?new Date(v).getTime():0);
+ customers.sort((a,b)=>stamp(a.createdAt)-stamp(b.createdAt));
+ entries.sort((a,b)=>stamp(b.createdAt)-stamp(a.createdAt));
  // पुराने रिकॉर्ड को ग्राहक खाते से जोड़ें।
  for(const e of entries.filter(x=>!x.customerId && x.customer)){
    const key=String(e.customer).trim().toLocaleLowerCase('hi');
