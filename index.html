@@ -66,6 +66,39 @@ main{max-width:900px;padding:14px}
 .dashboard-card b{display:block;color:#183b56;font-size:19px;margin-top:5px;overflow-wrap:anywhere}
 @media(min-width:650px){.dashboard-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 /* Version 21: owner-only inventory loading, dated movement history */
+
+/* Four owner tabs: distinct, restrained professional colors */
+#ownerPanel nav .tab[data-page="dashboard"]{
+  background:#e8f0f2;color:#315b68;border-color:#cbdde1;
+}
+#ownerPanel nav .tab[data-page="dashboard"].active{
+  background:#315b68;color:#fff;border-color:#315b68;
+  box-shadow:0 4px 10px #315b6830;
+}
+#ownerPanel nav .tab[data-page="settings"]{
+  background:#edf0f6;color:#4b5d7b;border-color:#d6deeb;
+}
+#ownerPanel nav .tab[data-page="settings"].active{
+  background:#4b5d7b;color:#fff;border-color:#4b5d7b;
+  box-shadow:0 4px 10px #4b5d7b30;
+}
+#ownerPanel nav .tab[data-page="cash"]{
+  background:#f5f0e7;color:#82643a;border-color:#e7dbc5;
+}
+#ownerPanel nav .tab[data-page="cash"].active{
+  background:#82643a;color:#fff;border-color:#82643a;
+  box-shadow:0 4px 10px #82643a30;
+}
+#ownerPanel nav .tab[data-page="inventory"]{
+  background:#edf2ec;color:#4d684e;border-color:#d5e1d3;
+}
+#ownerPanel nav .tab[data-page="inventory"].active{
+  background:#4d684e;color:#fff;border-color:#4d684e;
+  box-shadow:0 4px 10px #4d684e30;
+}
+#ownerPanel nav .tab:not(.active){font-weight:750}
+#ownerPanel nav .tab:not(.active):active{filter:brightness(.97)}
+
 </style></head>
 <body>
 <header><h1>कृष्णा शटरिंग स्टोर</h1><p>गोहाना • पानीपत चुंगी के पास</p><div class="header-contacts"><a href="tel:7404388516">मोहित मलिक: 7404388516</a><a href="tel:7419188516">दुकान: 7419188516</a></div></header>
