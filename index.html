@@ -67,6 +67,14 @@ main{max-width:900px;padding:14px}
 @media(min-width:650px){.dashboard-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 /* Version 21: owner-only inventory loading, dated movement history */
 
+/* ग्राहक सेवा: चार मुख्य टैब के ऊपर, दो टैब की चौड़ाई में */
+#ownerPanel nav .tab[data-page="customerService"]{grid-column:span 2;background:#e8f2e9;color:#315b3b;border:1px solid #b9d2bd;font-weight:800;min-height:48px}
+#ownerPanel nav .tab[data-page="customerService"].active{background:#3f754b;color:#fff;border-color:#3f754b;box-shadow:0 4px 10px #3f754b30}
+#page-customerService{border-top:3px solid #5c8b62}
+.service-customer-card{border:1px solid #dce8dd;border-radius:12px;padding:12px;margin:10px 0;background:#fbfdfb}
+.service-entry-card{border:1px solid #dfe8e1;border-radius:10px;padding:11px;margin:9px 0;background:#fff}
+.service-return{background:#f1f7f1;border-radius:8px;padding:8px;margin-top:8px}
+@media(max-width:520px){#ownerPanel nav .tab[data-page="customerService"]{grid-column:span 2}}
 /* Four owner tabs: distinct, restrained professional colors */
 #ownerPanel nav .tab[data-page="dashboard"]{
   background:#e8f0f2;color:#315b68;border-color:#cbdde1;
@@ -119,7 +127,13 @@ main{max-width:900px;padding:14px}
 <div class="dashboard-card"><span>स्टॉक रजिस्टर में कुल नग</span><b id="dashStock">0</b></div>
 <div class="dashboard-card"><span>ग्राहकों के पास बाकी नग*</span><b id="dashWithCustomers">0</b></div>
 </div><p class="small">*ग्राहकों के पास बाकी नग किराया एंट्री से गिने गए हैं। स्टॉक रजिस्टर अभी अलग मैन्युअल हिसाब है; दोनों का मिलान अपने-आप नहीं किया जाता।</p></section>
-<nav><button class="tab" data-page="dashboard" aria-expanded="false">दुकान का पूरा हिसाब</button><button class="tab" data-page="settings" aria-expanded="false">दुकान सेटिंग एवं रिपोर्ट</button><button class="tab" data-page="cash" aria-expanded="false">आमदनी / खर्च</button><button class="tab" data-page="inventory" aria-expanded="false">मेरा स्टॉक / सामान</button></nav>
+<nav><button class="tab" data-page="customerService" aria-expanded="false">ग्राहक सेवा</button><button class="tab" data-page="dashboard" aria-expanded="false">दुकान का पूरा हिसाब</button><button class="tab" data-page="settings" aria-expanded="false">दुकान सेटिंग एवं रिपोर्ट</button><button class="tab" data-page="cash" aria-expanded="false">आमदनी / खर्च</button><button class="tab" data-page="inventory" aria-expanded="false">मेरा स्टॉक / सामान</button></nav>
+<section id="page-customerService" class="panel hide">
+ <div class="top"><div><h2 style="margin:0">ग्राहक सेवा</h2><div class="small">हर ग्राहक का अलग खाता और सामान भेजने / वापस आने की तारीखवार एंट्री।</div></div><span class="pill" id="serviceCustomerCount">0 ग्राहक</span></div>
+ <div class="mutedbox"><h3 style="margin-top:0">नया ग्राहक जोड़ें</h3><div class="row"><div><label>ग्राहक का नाम</label><input id="serviceNewName" placeholder="ग्राहक का पूरा नाम"></div><div><label>मोबाइल नंबर</label><input id="serviceNewPhone" type="tel" inputmode="numeric" placeholder="मोबाइल नंबर"></div></div><button class="primary" id="serviceAddCustomer">ग्राहक सेव करें</button><p class="small" id="serviceCustomerMsg"></p></div>
+ <div class="mutedbox"><h3 style="margin-top:0">ग्राहक को सामान भेजें</h3><label>ग्राहक चुनें</label><select id="serviceCustomerSelect"><option value="">पहले ग्राहक जोड़ें</option></select><div class="row"><div><label>रेट लिस्ट से सामान चुनें</label><select id="serviceItemName"><option value="">सामान चुनें</option></select></div><div><label>कितनी मात्रा भेजी?</label><input id="serviceOutQty" type="number" min="1" step="1" inputmode="numeric" placeholder="नग / संख्या"></div></div><div class="mutedbox small" id="serviceRatePreview">सामान चुनने पर उसका तय रेट यहाँ दिखेगा।</div><label>किस तारीख को सामान भेजा?</label><input id="serviceOutDate" type="date"><label>नोट (वैकल्पिक)</label><input id="serviceOutNote" placeholder="जैसे साइट / गाड़ी / अन्य जानकारी"><button class="primary" id="serviceSaveDispatch">सामान भेजने की एंट्री सेव करें</button><p class="small" id="serviceEntryMsg"></p></div>
+ <div class="top"><h3 style="margin:8px 0">ग्राहकों के खाते और पूरी एंट्री लिस्ट</h3><input id="serviceSearch" placeholder="ग्राहक का नाम / मोबाइल खोजें" style="max-width:230px"></div><div id="serviceCustomerList"></div>
+</section>
 <section id="page-settings" class="panel hide"><h2>दुकान सेटिंग एवं रिपोर्ट</h2><p class="small">रेट, नियम और दुकान की रिपोर्ट के सभी विकल्प एक जगह।</p><div class="customer-switch" style="grid-template-columns:1fr 1fr"><button type="button" data-settings-page="rates">रेट लिस्ट</button><button type="button" data-settings-page="manage">रेट बदलें</button><button type="button" data-settings-page="rulesEdit">नियम बदलें</button><button type="button" data-settings-page="backup">बैकअप / रिपोर्ट</button></div><div id="settingsContentHint" class="mutedbox small">ऊपर से कोई विकल्प चुनें।</div></section>
 <section id="page-rates" class="panel hide"><div class="top"><h2>रेट लिस्ट का प्रीव्यू</h2><span class="pill">ग्राहक पेज पर यही दिखेगा</span></div><div id="ownerRatesView"></div><button onclick="window.print()">प्रिंट / PDF</button></section>
 <section id="page-manage" class="panel hide"><h2>रेट बदलें / नया सामान जोड़ें</h2><p class="small">रेट बदलने पर ग्राहक पेज पर भी नया रेट दिखेगा।</p><div class="row"><div><label>सामान का नाम</label><input id="newName" placeholder="जैसे प्लेट"></div><div><label>रेट (₹)</label><input id="newRate" type="number" step="0.01" placeholder="जैसे 1.25"></div></div><label>रेट की इकाई / विवरण</label><input id="newUnit" placeholder="जैसे रुपये प्रति नग प्रतिदिन"><label>सूची / समूह का नाम</label><input id="newGroup" placeholder="जैसे दैनिक किराया या फोटो रेट"><button class="primary" id="saveRateBtn">रेट सेव करें</button><button id="clearRateBtn">नया रेट लिखें</button><div id="manageRates"></div></section>
@@ -243,6 +257,7 @@ const initialRates=[
 ];
 const initialRules=["हर महीने की पहली तारीख को पिछला भुगतान करना पड़ेगा।","माल टूटने या गुम हो जाने पर सारी कीमत किराये सहित देनी पड़ेगी।","सामान सुबह 8 बजे से पहले और शाम 5 बजे के बाद वापसी नहीं लिया जाएगा।","सामान लेने वाले को चाहिए कि अपने मजदूर साथ लाए और जहाँ से सामान उठाया है उसी जगह सामान रखवाएँ।","सामान लेना हो या जमा करवाना हो, पर्ची साथ लाएँ और इसमें दर्ज करवाएँ।","सामान लेने वाले को चाहिए कि रिक्शा या रेहड़ी तथा मजदूर के भरोसे सामान न भेजे; खुद आएँ या सामान की रसीद लें।","सामान का किराया तय कर लेने के बाद दूसरे के रेट के हम जिम्मेवार नहीं होंगे।","फट्टों में कील मत गाड़ें। प्लेटों व गाटर में वेल्डिंग व सुराख न करें।","माल किसी भी समय आए या जाए, किराया सारे दिन का लगेगा।","लोडिंग व अनलोडिंग सामान लेने वाले की होगी।","लेन-देन के बाद रिकार्ड नष्ट हो जाता है।","किराया एडवांस जमा करवाना होगा।"];
 let rates=initialRates,rules=initialRules,penalty="नियम न मानने पर ₹11,000 जुर्माना" ,entries=[],customers=[],selectedCustomerId="",cashTransactions=[],cashOpeningBalance=0,inventoryItems=[],inventoryMovements=[];
+let serviceCustomers=[],serviceEntries=[];
 function groupedHTML(){return [...new Set(rates.map(x=>x.group||"अन्य"))].map(g=>`<h3>${esc(g)}</h3>`+rates.filter(x=>(x.group||"अन्य")===g).map(x=>`<div class="item"><div class="top"><strong>${esc(x.name)}</strong><span class="price">₹${esc(x.rate)}</span></div><div class="small">${esc(x.unit||"")}</div></div>`).join("")).join("")}
 function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function renderPublic(){ $('publicRates').innerHTML=groupedHTML();$('publicRules').innerHTML=rules.map((r,i)=>`<div class="rule"><b>${i+1}.</b> ${esc(r)}</div>`).join("")+`<p><b>${esc(penalty)}</b></p>`; }
@@ -278,6 +293,10 @@ async function loadOwner(){
  customers=cs.docs.map(d=>({id:d.id,...d.data()}));
  const es=await getDocs(query(collection(db,'entries'),orderBy('createdAt','desc')));
  entries=es.docs.map(d=>({id:d.id,...d.data()}));
+ const [serviceCustomerDocs,serviceEntryDocs]=await Promise.all([getDocs(collection(db,'serviceCustomers')),getDocs(collection(db,'serviceEntries'))]);
+ serviceCustomers=serviceCustomerDocs.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>String(a.name||'').localeCompare(String(b.name||''),'hi'));
+ serviceEntries=serviceEntryDocs.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>String(b.outDate||'').localeCompare(String(a.outDate||''))||String(b.createdAt||'').localeCompare(String(a.createdAt||'')));
+
  // पुराने रिकॉर्ड को ग्राहक खाते से जोड़ें।
  for(const e of entries.filter(x=>!x.customerId && x.customer)){
    const key=String(e.customer).trim().toLocaleLowerCase('hi');
@@ -288,7 +307,7 @@ async function loadOwner(){
  const activeCustomers=customers.filter(c=>!c.archived);
  if(!selectedCustomerId&&activeCustomers.length)selectedCustomerId=activeCustomers[0].id;
  if(selectedCustomerId&&!activeCustomers.some(c=>c.id===selectedCustomerId))selectedCustomerId=activeCustomers[0]?.id||'';
- renderOwner();renderPublic();renderCustomerControls();renderEntries();renderInventory();renderDashboard();
+ renderOwner();renderPublic();renderCustomerControls();renderEntries();renderInventory();renderDashboard();renderCustomerService();
 }
 
 function inventoryId(){return crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random().toString(16).slice(2)}
@@ -318,13 +337,94 @@ $('invReduceBtn').onclick=async()=>{
  try{$('invReduceBtn').disabled=true;await saveInventory();$('invReduceQty').value=$('invReduceNote').value='';renderInventory();alert('स्टॉक कम करने की एंट्री सेव हो गई।');}catch(e){alert('बदलाव सेव नहीं हुआ: '+e.message)}finally{$('invReduceBtn').disabled=false;}
 };
 
+function serviceId(){return crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random().toString(16).slice(2)}
+function serviceDays(from,to){
+ if(!from||!to)return 0;
+ const a=Date.parse(from+'T00:00:00Z'),b=Date.parse(to+'T00:00:00Z');
+ return Math.max(0,Math.floor((b-a)/86400000)+1);
+}
+function serviceMoney(n){return '₹'+(Number(n)||0).toLocaleString('en-IN',{maximumFractionDigits:2});}
+function serviceRateFor(name){return rates.find(x=>x.name===name)||null;}
+function serviceEntryCalc(e){
+ const rate=Number(e.rate)||0,unit=String(e.rateUnit||''),daily=/प्रतिदिन|प्रतिदिन|प्रति.*दिन/i.test(unit);
+ const out=Number(e.outQty)||0,returns=e.returns||[];
+ const returned=returns.reduce((a,r)=>a+(Number(r.qty)||0),0),remaining=Math.max(0,out-returned);
+ let unitsDays=0,returnedRent=0,returnedDays=0;
+ if(daily&&rate>0){
+  for(const r of returns){
+   const q=Number(r.qty)||0,d=serviceDays(e.outDate,r.date);
+   unitsDays+=q*d;returnedRent+=q*d*rate;returnedDays=Math.max(returnedDays,d);
+  }
+  const openDays=remaining>0?serviceDays(e.outDate,todayISO()):0;
+  unitsDays+=remaining*openDays;
+  return {daily,rate,returned,remaining,unitsDays,totalRent:unitsDays*rate,returnedRent,openDays,days:serviceDays(e.outDate,todayISO())};
+ }
+ return {daily:false,rate,returned,remaining,unitsDays:0,totalRent:0,returnedRent:0,openDays:0,days:serviceDays(e.outDate,todayISO())};
+}
+function renderServiceItemOptions(){
+ const el=$('serviceItemName'),keep=el.value;
+ el.innerHTML='<option value="">सामान चुनें</option>'+rates.map(x=>`<option value="${esc(x.name)}">${esc(x.name)} — ₹${esc(x.rate)} (${esc(x.unit||'रेट')})</option>`).join('');
+ if(rates.some(x=>x.name===keep))el.value=keep;
+ updateServiceRatePreview();
+}
+function updateServiceRatePreview(){
+ const item=serviceRateFor($('serviceItemName').value),box=$('serviceRatePreview');
+ if(!item){box.textContent='सामान चुनने पर उसका तय रेट यहाँ दिखेगा।';return;}
+ const daily=/प्रतिदिन|प्रति.*दिन/i.test(String(item.unit||''));
+ box.textContent=`तय रेट: ₹${item.rate} ${item.unit||''}। `+(daily?'किराया दिन और मात्रा के हिसाब से अपने-आप जुड़ेगा।':'यह रेट प्रतिदिन वाला नहीं है; इस सामान का दैनिक किराया ऑटो-कैलकुलेट नहीं होगा।');
+}
+function renderCustomerService(){
+ renderServiceItemOptions();
+ const select=$('serviceCustomerSelect'),keep=select.value;
+ select.innerHTML='<option value="">ग्राहक चुनें</option>'+serviceCustomers.map(c=>`<option value="${esc(c.id)}">${esc(c.name)}${c.phone?' • '+esc(c.phone):''}</option>`).join('');
+ if(serviceCustomers.some(c=>c.id===keep))select.value=keep;
+ $('serviceCustomerCount').textContent=serviceCustomers.length+' ग्राहक';
+ const term=String($('serviceSearch')?.value||'').trim().toLocaleLowerCase('hi');
+ const visible=serviceCustomers.filter(c=>!term||String(c.name||'').toLocaleLowerCase('hi').includes(term)||String(c.phone||'').includes(term));
+ $('serviceCustomerList').innerHTML=visible.length?visible.map(c=>{
+  const logs=serviceEntries.filter(e=>e.customerId===c.id).sort((a,b)=>String(b.outDate||'').localeCompare(String(a.outDate||'')));
+  const cards=logs.map(e=>{const calc=serviceEntryCalc(e),returned=calc.returned,remaining=calc.remaining;
+   return `<div class="service-entry-card"><div class="top"><b>${esc(e.itemName||'सामान')} — भेजे ${Number(e.outQty)||0}</b><span class="pill">${esc(e.outDate||'')}</span></div><div class="small">${e.note?'नोट: '+esc(e.note):'भेजने की एंट्री'}</div><div class="rent-stats" style="grid-template-columns:repeat(2,1fr)"><div class="rent-stat"><span class="small">भेजे</span><b>${Number(e.outQty)||0}</b></div><div class="rent-stat"><span class="small">वापस आए</span><b>${returned}</b></div><div class="rent-stat"><span class="small">बाकी</span><b>${remaining}</b></div><div class="rent-stat"><span class="small">रेट</span><b>${e.rate!=null?`₹${esc(e.rate)}`:'पुरानी एंट्री'}</b><span class="small">${esc(e.rateUnit||'')}</span></div></div>
+   <div class="mutedbox small">${calc.daily?`किराया अब तक: <b class="price">${serviceMoney(calc.totalRent)}</b> • भेजने से आज तक ${calc.days} दिन। कुल ${calc.unitsDays} मात्रा-दिन। वापसी हुई मात्रा का किराया उसकी वापसी तारीख तक ही जोड़ा गया है; बाकी ${remaining} नग का किराया आज तक चलता रहेगा।`:'इस एंट्री में दैनिक रेट सेव नहीं है, इसलिए किराया ऑटो-कैलकुलेट नहीं हो सकता।'}</div>
+   ${(e.returns||[]).length?`<div class="service-return"><b>वापसी का इतिहास</b>${e.returns.map(r=>`<div class="small">${esc(r.date||'')} • ${esc(r.itemName||e.itemName||'सामान')} • ${Number(r.qty)||0} नग${serviceDays(e.outDate,r.date)} दिन${e.rate!=null?` • ${serviceMoney((Number(e.rate)||0)*(Number(r.qty)||0)*serviceDays(e.outDate,r.date))}`:''}${r.note?' • '+esc(r.note):''}</div>`).join('')}</div>`:''}
+   ${remaining>0?`<div class="service-return"><b>सामान वापस दर्ज करें</b><div class="row"><div><label>वापस आया सामान</label><input data-ret-item="${esc(e.id)}" value="${esc(e.itemName||'')}" placeholder="सामान का नाम"></div><div><label>वापस कितनी मात्रा?</label><input data-ret-qty="${esc(e.id)}" type="number" min="1" max="${remaining}" step="1" placeholder="अधिकतम ${remaining}"></div></div><label>वापसी की तारीख</label><input data-ret-date="${esc(e.id)}" type="date" value="${todayISO()}"><label>नोट (वैकल्पिक)</label><input data-ret-note="${esc(e.id)}" placeholder="जैसे 10 प्लेट और 2 गाटर लौटे"><button class="primary" data-ret-save="${esc(e.id)}">वापसी सेव करें</button></div>`:`<p class="small success">इस एंट्री का पूरा सामान वापस आ गया।</p>`}</div>`;
+  }).join('');
+  const customerRent=logs.reduce((sum,e)=>sum+serviceEntryCalc(e).totalRent,0);
+  return `<div class="service-customer-card"><div class="top"><div><b>${esc(c.name)}</b><div class="small">${esc(c.phone||'मोबाइल नंबर नहीं दिया')} • ${logs.length} सामान भेजने की एंट्री</div></div><span class="pill">ग्राहक खाता</span></div><div class="mutedbox"><b>इस ग्राहक का कुल बना किराया: <span class="price">${serviceMoney(customerRent)}</span></b><div class="small">सभी सामान भेजने की एंट्री का आज तक का कुल किराया।</div></div>${cards||'<p class="small">इस ग्राहक की अभी कोई सामान एंट्री नहीं है। ऊपर ग्राहक चुनकर सामान भेजें।</p>'}</div>`;
+ }).join(''):'<div class="mutedbox small">'+(serviceCustomers.length?'इस खोज से कोई ग्राहक नहीं मिला।':'अभी कोई ग्राहक नहीं है। पहले ग्राहक जोड़ें।')+'</div>';
+ $('serviceCustomerList').querySelectorAll('[data-ret-save]').forEach(btn=>btn.onclick=async()=>{
+  const id=btn.dataset.retSave,e=serviceEntries.find(x=>x.id===id);if(!e)return;
+  const itemName=document.querySelector(`[data-ret-item="${id}"]`).value.trim(),qty=Number(document.querySelector(`[data-ret-qty="${id}"]`).value),date=document.querySelector(`[data-ret-date="${id}"]`).value,note=document.querySelector(`[data-ret-note="${id}"]`).value.trim();
+  const returned=(e.returns||[]).reduce((a,r)=>a+(Number(r.qty)||0),0),remaining=(Number(e.outQty)||0)-returned;
+  if(!itemName||!Number.isInteger(qty)||qty<1||qty>remaining||!date||date<e.outDate||date>todayISO()){alert(`वापसी की सही जानकारी भरें। इस एंट्री में अधिकतम ${remaining} नग वापस दर्ज हो सकते हैं।`);return;}
+  const record={id:serviceId(),itemName,qty,date,note,createdAt:new Date().toISOString()},updated=[...(e.returns||[]),record];
+  btn.disabled=true;try{await updateDoc(doc(db,'serviceEntries',id),{returns:updated,updatedAt:serverTimestamp()});e.returns=updated;renderCustomerService();alert('सामान वापसी की एंट्री सेव हो गई।');}catch(err){alert('वापसी सेव नहीं हुई: '+err.message);btn.disabled=false;}
+ });
+}
+$('serviceSearch').oninput=renderCustomerService;
+$('serviceAddCustomer').onclick=async()=>{
+ const name=$('serviceNewName').value.trim(),phone=$('serviceNewPhone').value.trim();if(!name||!phone){alert('ग्राहक का नाम और मोबाइल नंबर भरें।');return;}if(!/^[0-9+\-\s]{10,16}$/.test(phone)){alert('मोबाइल नंबर सही भरें।');return;}
+ if(serviceCustomers.some(c=>String(c.phone||'').replace(/\D/g,'')===phone.replace(/\D/g,''))){alert('इस मोबाइल नंबर का ग्राहक पहले से मौजूद है।');return;}
+ const btn=$('serviceAddCustomer');btn.disabled=true;try{const ref=await addDoc(collection(db,'serviceCustomers'),{name,phone,createdAt:serverTimestamp()});serviceCustomers.push({id:ref.id,name,phone});$('serviceNewName').value=$('serviceNewPhone').value='';$('serviceCustomerMsg').textContent='ग्राहक का अलग खाता बन गया।';$('serviceCustomerSelect').value=ref.id;renderCustomerService();}catch(e){$('serviceCustomerMsg').textContent='ग्राहक सेव नहीं हुआ: '+e.message;}finally{btn.disabled=false;}
+};
+$('serviceSaveDispatch').onclick=async()=>{
+ const customer=serviceCustomers.find(c=>c.id===$('serviceCustomerSelect').value),itemName=$('serviceItemName').value,outQty=Number($('serviceOutQty').value),outDate=$('serviceOutDate').value,note=$('serviceOutNote').value.trim(),rateItem=serviceRateFor(itemName);
+ if(!customer||!rateItem||!Number.isInteger(outQty)||outQty<1||!outDate||outDate>todayISO()){alert('ग्राहक, रेट लिस्ट से सामान, सही मात्रा और तारीख भरें।');return;}
+ const isDaily=/प्रतिदिन|प्रति.*दिन/i.test(String(rateItem.unit||''));
+ if(!isDaily){alert('इस सामान की रेट लिस्ट में प्रतिदिन वाला रेट नहीं है। दैनिक किराया निकालने के लिए पहले दुकान सेटिंग में इसका रेट प्रति नग प्रतिदिन सेट करें।');return;}
+ const data={customerId:customer.id,customerName:customer.name,customerPhone:customer.phone||'',itemName,outQty,outDate,note,rate:Number(rateItem.rate),rateUnit:rateItem.unit||'',returns:[],createdAt:new Date().toISOString()};const btn=$('serviceSaveDispatch');btn.disabled=true;
+ try{const ref=await addDoc(collection(db,'serviceEntries'),data);serviceEntries.push({id:ref.id,...data});$('serviceItemName').value=$('serviceOutQty').value=$('serviceOutNote').value='';$('serviceEntryMsg').textContent='सामान भेजने की एंट्री सेव हो गई। रेट सेव हो गया और किराया दिन के हिसाब से जुड़ता रहेगा।';renderCustomerService();}catch(e){$('serviceEntryMsg').textContent='एंट्री सेव नहीं हुई: '+e.message;}finally{btn.disabled=false;}
+};
+$('serviceItemName').onchange=updateServiceRatePreview;
+$('serviceOutDate').value=todayISO();
+
 function downloadLocalFile(filename,content,mime){
  const blob=new Blob([content],{type:mime}),url=URL.createObjectURL(blob),a=document.createElement('a');
  a.href=url;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);
 }
 function backupPayload(){
  return {app:'Krishna Shuttering Store',backupVersion:1,exportedAt:new Date().toISOString(),
-  rates,rules,penalty,customers,entries,
+  rates,rules,penalty,customers,entries,serviceCustomers,serviceEntries,
   cashbook:{openingBalance:cashOpeningBalance,transactions:cashTransactions},
   inventory:{items:inventoryItems,movements:inventoryMovements}};
 }
@@ -337,6 +437,7 @@ $('downloadExcelBtn').onclick=()=>{
   if(!window.XLSX)throw new Error('Excel लाइब्रेरी लोड नहीं हुई। इंटरनेट चालू करके पेज दोबारा खोलें।');
   const wb=XLSX.utils.book_new(),add=(name,rows)=>XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(rows.length?rows:[{जानकारी:'कोई रिकॉर्ड नहीं'}]),name);
   add('ग्राहक',customers.map(c=>({ग्राहक_ID:c.id,नाम:c.name||'',मोबाइल:c.phone||'',स्थिति:c.archived?'क्लियर/आर्काइव':'चालू',शेयर_लिंक_बना:c.shareToken?'हाँ':'नहीं'})));
+  add('ग्राहक_सेवा',serviceEntries.map(e=>({ग्राहक:e.customerName||'',मोबाइल:e.customerPhone||'',सामान:e.itemName||'',भेजी_मात्रा:e.outQty||0,भेजने_की_तारीख:e.outDate||'',वापसी_का_विवरण:(e.returns||[]).map(r=>`${r.date||''}: ${r.qty||0} नग ${r.note||''}`).join(' | ')})));
   add('किराया_एंट्री',entries.map(e=>({एंट्री_ID:e.id,ग्राहक:e.customer||'',सामान:e.material||'',मात्रा:e.qty||0,भेजने_की_तारीख:e.outDate||'',रेट:e.rate||0,वापसी:e.returns||[]})));
   add('ग्राहक_भुगतान',customers.flatMap(c=>(Array.isArray(c.payments)?c.payments:[]).map(p=>({ग्राहक:c.name||'',तारीख:p.date||'',रकम:p.amount||0,नोट:p.note||'',भुगतान_ID:p.id||''}))));
   add('आमदनी_खर्च',cashTransactions.map(t=>({प्रकार:t.type==='in'?'आमदनी':'खर्च',तारीख:t.date||'',नाम_या_कारण:t.from||t.note||'',रकम:t.amount||0,नोट:t.note||'',एंट्री_ID:t.id||''})));
@@ -365,12 +466,14 @@ $('restoreBackupBtn').onclick=async()=>{
  try{
   const data=JSON.parse(await file.text());
   if(data.app!=='Krishna Shuttering Store'||data.backupVersion!==1||!Array.isArray(data.customers)||!Array.isArray(data.entries)||!Array.isArray(data.rates)||!Array.isArray(data.rules)||!data.cashbook||!data.inventory||!Array.isArray(data.cashbook.transactions)||!Array.isArray(data.inventory.items)||!Array.isArray(data.inventory.movements))throw new Error('यह इस ऐप का सही/पूरा बैकअप नहीं है।');
+  if(data.serviceCustomers!==undefined&&!Array.isArray(data.serviceCustomers)||data.serviceEntries!==undefined&&!Array.isArray(data.serviceEntries))throw new Error('बैकअप में ग्राहक सेवा का डेटा सही नहीं है।');
   if(data.customers.some(c=>!c.id)||data.entries.some(e=>!e.id))throw new Error('बैकअप में किसी ग्राहक या एंट्री की ID नहीं है; मौजूदा डेटा नहीं बदला गया।');
   $('restoreBackupBtn').disabled=true;
-  const [oldC,oldE]=await Promise.all([getDocs(collection(db,'customers')),getDocs(collection(db,'entries'))]);
-  await Promise.all([...oldC.docs.map(d=>deleteDoc(d.ref)),...oldE.docs.map(d=>deleteDoc(d.ref))]);
+  const [oldC,oldE,oldSC,oldSE]=await Promise.all([getDocs(collection(db,'customers')),getDocs(collection(db,'entries')),getDocs(collection(db,'serviceCustomers')),getDocs(collection(db,'serviceEntries'))]);
+  await Promise.all([...oldC.docs.map(d=>deleteDoc(d.ref)),...oldE.docs.map(d=>deleteDoc(d.ref)),...oldSC.docs.map(d=>deleteDoc(d.ref)),...oldSE.docs.map(d=>deleteDoc(d.ref))]);
   await Promise.all(data.customers.map(c=>{if(!c.id)throw new Error('बैकअप में ग्राहक ID नहीं है।');const {id,...v}=c;return setDoc(doc(db,'customers',id),v)}));
   await Promise.all(data.entries.map(e=>{if(!e.id)throw new Error('बैकअप में एंट्री ID नहीं है।');const {id,...v}=e;return setDoc(doc(db,'entries',id),v)}));
+  await Promise.all([...(data.serviceCustomers||[]).map(c=>{if(!c.id)throw new Error('बैकअप में ग्राहक सेवा ID नहीं है।');const {id,...v}=c;return setDoc(doc(db,'serviceCustomers',id),v)}),...(data.serviceEntries||[]).map(e=>{if(!e.id)throw new Error('बैकअप में सामान एंट्री ID नहीं है।');const {id,...v}=e;return setDoc(doc(db,'serviceEntries',id),v)})]);
   await Promise.all([setDoc(doc(db,'store','rates'),{items:data.rates,updatedAt:serverTimestamp()}),setDoc(doc(db,'store','rules'),{items:data.rules,penalty:data.penalty||'',updatedAt:serverTimestamp()}),setDoc(doc(db,'store','cashbook'),{openingBalance:Number(data.cashbook.openingBalance)||0,transactions:data.cashbook.transactions,updatedAt:serverTimestamp()}),setDoc(doc(db,'store','inventory'),{items:data.inventory.items,movements:data.inventory.movements,updatedAt:serverTimestamp()})]);
   $('restoreMsg').textContent='Restore पूरा हुआ। डेटा दोबारा लोड हो रहा है…';await loadOwner();alert('बैकअप का डेटा सफलतापूर्वक Restore हो गया।');
  }catch(e){$('restoreMsg').textContent='Restore नहीं हुआ: '+e.message+' यदि प्रक्रिया बीच में रुकी हो तो पुराने बैकअप से वापस लाएँ।'}finally{$('restoreBackupBtn').disabled=false;}
@@ -642,7 +745,7 @@ document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{
   x.classList.toggle('active',active);
   x.setAttribute('aria-expanded',String(active));
  });
- $('ownerDashboard').classList.toggle('hide',next!=='dashboard');['settings','rates','manage','rulesEdit','rent','cash','inventory','backup'].forEach(p=>{const el=$('page-'+p);if(el)el.classList.toggle('hide',p!==next)});if(next==='cash')renderCash();if(next==='inventory')renderInventory();
+ $('ownerDashboard').classList.toggle('hide',next!=='dashboard');['customerService','settings','rates','manage','rulesEdit','rent','cash','inventory','backup'].forEach(p=>{const el=$('page-'+p);if(el)el.classList.toggle('hide',p!==next)});if(next==='cash')renderCash();if(next==='inventory')renderInventory();if(next==='customerService')renderCustomerService();
 });
 $('cashMonth').value=todayISO().slice(0,7);$('cashInDate').value=$('cashOutDate').value=todayISO();
 $('cashMonth').onchange=renderCash;
