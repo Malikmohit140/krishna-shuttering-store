@@ -114,15 +114,17 @@ main{max-width:900px;padding:14px}
 <div class="row"><div><label>कितनी संख्या घटानी है?</label><input id="invReduceQty" type="number" min="1" step="1" inputmode="numeric" placeholder="संख्या"></div><div><label>किस तारीख को सामान कम हुआ?</label><input id="invReduceDate" type="date"></div></div>
 <label>कारण</label><input id="invReduceNote" placeholder="जैसे टूट गया / बेच दिया / गुम">
 <button class="primary" id="invReduceBtn">स्टॉक कम करें</button></div>
-<h3>मेरा पूरा सामान</h3><div id="inventoryList"></div>
+<div class="mutedbox"><h3 style="margin-top:0">स्टॉक मिलान / Reconciliation</h3><p class="small">ऐप के हिसाब से दुकान में मौजूद स्टॉक + ग्राहकों के पास बाकी सामान का मिलान दिखेगा। यह अपने-आप स्टॉक नहीं बदलेगा।</p><button id="inventoryReconcileBtn">स्टॉक का पूरा मिलान करें</button><div id="inventoryReconcileView"></div></div><h3>मेरा पूरा सामान</h3><div id="inventoryList"></div>
 <h3>सामान जोड़ने / घटाने का इतिहास</h3><div id="inventoryHistory"></div>
 </section>
 <section id="page-backup" class="panel hide">
 <h2>डेटा बैकअप / Excel रिपोर्ट</h2>
 <p class="small">यहाँ से आपकी दुकान का पूरा डेटा फोन में डाउनलोड होगा। बैकअप फाइल सुरक्षित रखें। इसमें ग्राहक खाते और निजी लेन-देन भी शामिल हैं।</p>
 <div class="mutedbox"><h3 style="margin-top:0">पूरा डेटा बैकअप</h3><p>ग्राहक, किराया एंट्री, भुगतान, आमदनी-खर्च, स्टॉक, स्टॉक इतिहास, रेट और नियम एक JSON बैकअप फाइल में सेव होंगे।</p><button class="primary" id="downloadBackupBtn">पूरा बैकअप डाउनलोड करें</button><p id="backupMsg" class="small"></p></div>
+<div class="mutedbox"><h3 style="margin-top:0">महीने की पूरी रिपोर्ट</h3><label>रिपोर्ट का महीना</label><input id="fullReportMonth" type="month"><button class="primary" id="makeMonthlyReportBtn">महीने की रिपोर्ट बनाएँ</button><div id="monthlyReportView"></div><button id="downloadMonthlyReportBtn" class="hide">रिपोर्ट डाउनलोड करें</button></div>
+<div class="mutedbox"><h3 style="margin-top:0">पुराने बैकअप से डेटा वापस लाएँ</h3><p class="small">केवल इसी ऐप की JSON बैकअप फाइल चुनें। Restore करने पर मौजूदा ग्राहक, एंट्री, भुगतान, कैशबुक और स्टॉक रिकॉर्ड बैकअप वाले डेटा से बदलेंगे। पहले मौजूदा डेटा का बैकअप जरूर डाउनलोड करें।</p><input id="restoreBackupFile" type="file" accept=".json,application/json"><button class="danger" id="restoreBackupBtn">बैकअप से डेटा Restore करें</button><p id="restoreMsg" class="small"></p></div>
 <div class="mutedbox"><h3 style="margin-top:0">Excel रिपोर्ट डाउनलोड</h3><p>Excel फाइल में अलग-अलग शीट होंगी: ग्राहक, किराया एंट्री, ग्राहक भुगतान, आमदनी-खर्च, स्टॉक, स्टॉक इतिहास और रेट लिस्ट।</p><button class="primary" id="downloadExcelBtn">Excel रिपोर्ट डाउनलोड करें</button><p id="excelMsg" class="small"></p></div>
-<p class="small">सलाह: हर हफ्ते और कोई बड़ा बदलाव करने के बाद बैकअप डाउनलोड करके फोन या सुरक्षित Drive में रखें। अभी यह सुविधा डेटा डाउनलोड करती है; बैकअप वापस ऐप में डालने की सुविधा अलग से जोड़नी होगी।</p>
+<p class="small">सलाह: हर हफ्ते और कोई बड़ा बदलाव करने के बाद बैकअप डाउनलोड करके फोन या सुरक्षित Drive में रखें। जरूरत पड़ने पर इसी पेज से JSON बैकअप Restore किया जा सकता है। Restore करने से पहले मौजूदा डेटा का नया बैकअप जरूर डाउनलोड करें।</p>
 </section>
 <section id="page-rent" class="panel hide">
 <h2>ग्राहक खाते और किराया एंट्री</h2>
@@ -133,7 +135,7 @@ main{max-width:900px;padding:14px}
 <h3>ग्राहक का खाता चुनें</h3>
 <label>ग्राहक</label><select id="customerSelect"><option value="">पहले ग्राहक जोड़ें</option></select>
 <div id="customerAccounts"></div>
-<div id="customerShareBox" class="mutedbox" style="margin-top:12px"><h3 style="margin-top:0">ग्राहक को हिसाब दिखाने का लिंक</h3><p class="small">चुने हुए ग्राहक का अलग लिंक बनाएं। ग्राहक केवल अपना हिसाब देख पाएगा, कोई बदलाव नहीं कर सकेगा।</p><button class="primary" id="makeShareBtn">ग्राहक लिंक बनाएं / अपडेट करें</button><button class="danger" id="revokeShareBtn" style="display:none">लिंक बंद करें</button><div id="shareLinkArea" class="small" style="margin-top:8px"></div></div>
+<div id="customerShareBox" class="mutedbox" style="margin-top:12px"><h3 style="margin-top:0">ग्राहक को हिसाब दिखाने का लिंक</h3><p class="small">चुने हुए ग्राहक का अलग, अनुमान लगाना मुश्किल लिंक बनाएं। लिंक बंद भी कर सकते हैं। पूर्ण सुरक्षा के लिए Firebase Firestore Rules में केवल token वाले customerShares दस्तावेज़ का read और मालिक का write सुरक्षित होना जरूरी है।</p><button class="primary" id="makeShareBtn">ग्राहक लिंक बनाएं / अपडेट करें</button><button class="danger" id="revokeShareBtn" style="display:none">लिंक बंद करें</button><div id="shareLinkArea" class="small" style="margin-top:8px"></div></div>
 <div id="archivedCustomers" class="small"></div>
 <div id="dispatchArea" class="hide">
 <h3>इस ग्राहक को नया सामान भेजें</h3>
@@ -149,7 +151,7 @@ main{max-width:900px;padding:14px}
 <button class="primary" id="savePayment">भुगतान सेव करें</button><p id="paymentMsg" class="small"></p>
 </div>
 <p id="entryMsg" class="small"></p>
-<h3>चुने हुए ग्राहक का पूरा हिसाब</h3><div id="entries"></div>
+<h3>चुने हुए ग्राहक का पूरा हिसाब</h3><button id="customerReceiptBtn">ग्राहक की रसीद WhatsApp पर भेजें</button><button id="customerReminderBtn">बकाया रिमाइंडर WhatsApp पर भेजें</button><div id="entries"></div>
 </section>
 
 <section id="customerPanel" class="panel">
@@ -285,6 +287,42 @@ $('downloadExcelBtn').onclick=()=>{
   const stamp=new Date().toISOString().slice(0,10);XLSX.writeFile(wb,`Krishna-Shuttering-Report-${stamp}.xlsx`);$('excelMsg').textContent='Excel रिपोर्ट डाउनलोड शुरू हो गई।';
  }catch(e){$('excelMsg').textContent='Excel रिपोर्ट नहीं बनी: '+e.message;}
 };
+
+function monthRange(month){const [y,m]=month.split('-').map(Number);return {start:`${y}-${String(m).padStart(2,'0')}-01`,end:new Date(y,m,0).toISOString().slice(0,10)}}
+function rentalAmountForMonth(e,month){const {start,end}=monthRange(month),last=end<todayISO()?end:todayISO();if(!e.outDate||e.outDate>last)return 0;const returns={};(e.returns||[]).forEach(r=>{if(r.date)returns[r.date]=(returns[r.date]||0)+(Number(r.qty)||0)});let outstanding=Number(e.qty)||0,total=0;const rate=Number(e.rate??((rates.find(x=>x.name===e.material)||{}).rate))||0;for(let d=e.outDate;d<=last;d=addOneDay(d)){if(d>=start)total+=outstanding*rate;if(returns[d])outstanding=Math.max(0,outstanding-returns[d]);}return total;}
+function buildMonthlyReport(month){
+ const {start,end}=monthRange(month),payments=customers.flatMap(c=>(Array.isArray(c.payments)?c.payments:[]).filter(p=>(p.date||'')>=start&&(p.date||'')<=end).map(p=>({customer:c.name||'',...p}))),cash=cashTransactions.filter(t=>(t.date||'')>=start&&(t.date||'')<=end),moves=inventoryMovements.filter(m=>(m.date||'')>=start&&(m.date||'')<=end),sent=entries.filter(e=>(e.outDate||'')>=start&&(e.outDate||'')<=end),tot=cashTotals(cash),paid=payments.reduce((a,p)=>a+(Number(p.amount)||0),0),due=customers.reduce((sum,c)=>{const rent=entries.filter(e=>e.customerId===c.id).reduce((a,e)=>a+rentSummary(e).rent,0),got=(c.payments||[]).reduce((a,p)=>a+(Number(p.amount)||0),0);return sum+Math.max(0,rent-got)},0);
+ const monthlyRent=entries.reduce((a,e)=>a+rentalAmountForMonth(e,month),0);const lines=[`कृष्णा शटरिंग स्टोर — ${month} की रिपोर्ट`,`इस महीने बना किराया: ${money(monthlyRent)}`,`ग्राहक भुगतान इस महीने: ${money(paid)}`,`दुकान में नकद/बैंक आया: ${money(tot.incoming)}`,`दुकान का खर्च: ${money(tot.outgoing)}`,`महीने का शुद्ध कैश फर्क: ${money(tot.incoming-tot.outgoing)}`,`इस महीने नई किराया एंट्री: ${sent.length}`,`स्टॉक बढ़ाने/घटाने की एंट्री: ${moves.length}`,`कुल मौजूदा किराया बकाया: ${money(due)}`, '', 'ग्राहक भुगतान:', ...payments.map(x=>`${x.date||''} | ${x.customer} | ${money(x.amount)} | ${x.note||''}`),'','दुकान आमदनी/खर्च:',...cash.map(x=>`${x.date||''} | ${x.type==='in'?'आमदनी':'खर्च'} | ${money(x.amount)} | ${x.from||x.note||''}`),'','नई किराया एंट्री:',...sent.map(x=>`${x.outDate} | ${x.customer||''} | ${x.material||''} | ${x.qty||0} नग`),'','स्टॉक गतिविधि:',...moves.map(x=>`${x.date} | ${x.type==='in'?'जमा':'घटाया'} | ${x.label||''} | ${x.qty||0} | ${x.note||''}`)];
+ return {lines,html:`<div class="rent-stats"><div class="rent-stat"><span class="small">इस महीने बना किराया</span><b>${money(monthlyRent)}</b></div><div class="rent-stat"><span class="small">ग्राहक भुगतान</span><b>${money(paid)}</b></div><div class="rent-stat"><span class="small">दुकान आमदनी</span><b>${money(tot.incoming)}</b></div><div class="rent-stat"><span class="small">दुकान खर्च</span><b>${money(tot.outgoing)}</b></div><div class="rent-stat"><span class="small">कुल बकाया</span><b>${money(due)}</b></div></div><p>नई किराया एंट्री: ${sent.length} • स्टॉक गतिविधि: ${moves.length}</p><p class="small">पूरी सूची डाउनलोड की गई रिपोर्ट में है।</p>`};
+}
+let lastMonthlyReport='';
+$('fullReportMonth').value=todayISO().slice(0,7);
+$('makeMonthlyReportBtn').onclick=()=>{const m=$('fullReportMonth').value;if(!m){alert('रिपोर्ट का महीना चुनें।');return;}const r=buildMonthlyReport(m);lastMonthlyReport=r.lines.join('\n');$('monthlyReportView').innerHTML=r.html;$('downloadMonthlyReportBtn').classList.remove('hide');};
+$('downloadMonthlyReportBtn').onclick=()=>downloadLocalFile(`Krishna-Shuttering-Monthly-${$('fullReportMonth').value}.txt`,lastMonthlyReport,'text/plain;charset=utf-8');
+$('restoreBackupBtn').onclick=async()=>{
+ const file=$('restoreBackupFile').files[0];if(!file){$('restoreMsg').textContent='पहले JSON बैकअप फाइल चुनें।';return;}
+ if(!confirm('सावधान: मौजूदा ग्राहक, एंट्री और दुकान का डेटा चुने गए बैकअप से बदल जाएगा। क्या आपने वर्तमान डेटा का बैकअप ले लिया है?'))return;
+ try{
+  const data=JSON.parse(await file.text());
+  if(data.app!=='Krishna Shuttering Store'||data.backupVersion!==1||!Array.isArray(data.customers)||!Array.isArray(data.entries)||!Array.isArray(data.rates)||!Array.isArray(data.rules)||!data.cashbook||!data.inventory||!Array.isArray(data.cashbook.transactions)||!Array.isArray(data.inventory.items)||!Array.isArray(data.inventory.movements))throw new Error('यह इस ऐप का सही/पूरा बैकअप नहीं है।');
+  if(data.customers.some(c=>!c.id)||data.entries.some(e=>!e.id))throw new Error('बैकअप में किसी ग्राहक या एंट्री की ID नहीं है; मौजूदा डेटा नहीं बदला गया।');
+  $('restoreBackupBtn').disabled=true;
+  const [oldC,oldE]=await Promise.all([getDocs(collection(db,'customers')),getDocs(collection(db,'entries'))]);
+  await Promise.all([...oldC.docs.map(d=>deleteDoc(d.ref)),...oldE.docs.map(d=>deleteDoc(d.ref))]);
+  await Promise.all(data.customers.map(c=>{if(!c.id)throw new Error('बैकअप में ग्राहक ID नहीं है।');const {id,...v}=c;return setDoc(doc(db,'customers',id),v)}));
+  await Promise.all(data.entries.map(e=>{if(!e.id)throw new Error('बैकअप में एंट्री ID नहीं है।');const {id,...v}=e;return setDoc(doc(db,'entries',id),v)}));
+  await Promise.all([setDoc(doc(db,'store','rates'),{items:data.rates,updatedAt:serverTimestamp()}),setDoc(doc(db,'store','rules'),{items:data.rules,penalty:data.penalty||'',updatedAt:serverTimestamp()}),setDoc(doc(db,'store','cashbook'),{openingBalance:Number(data.cashbook.openingBalance)||0,transactions:data.cashbook.transactions,updatedAt:serverTimestamp()}),setDoc(doc(db,'store','inventory'),{items:data.inventory.items,movements:data.inventory.movements,updatedAt:serverTimestamp()})]);
+  $('restoreMsg').textContent='Restore पूरा हुआ। डेटा दोबारा लोड हो रहा है…';await loadOwner();alert('बैकअप का डेटा सफलतापूर्वक Restore हो गया।');
+ }catch(e){$('restoreMsg').textContent='Restore नहीं हुआ: '+e.message+' यदि प्रक्रिया बीच में रुकी हो तो पुराने बैकअप से वापस लाएँ।'}finally{$('restoreBackupBtn').disabled=false;}
+};
+$('inventoryReconcileBtn').onclick=()=>{
+ const byMaterial={};inventoryItems.forEach(i=>{const k=String(i.name||'सामान');if(!byMaterial[k])byMaterial[k]={label:k,store:0,withCustomers:0};byMaterial[k].store+=Number(i.qty)||0;});
+ entries.forEach(e=>{const z=rentSummary(e),k=e.material||'सामान';if(!byMaterial[k])byMaterial[k]={label:k,store:0,withCustomers:0};byMaterial[k].withCustomers+=z.outstanding;});
+ const rows=Object.values(byMaterial);$('inventoryReconcileView').innerHTML=rows.length?'<div class="gridline"><table><tr><th>सामान</th><th>दुकान में</th><th>ग्राहकों के पास</th><th>कुल हिसाब</th></tr>'+rows.map(x=>`<tr><td>${esc(x.label)}</td><td>${x.store}</td><td>${x.withCustomers}</td><td><b>${x.store+x.withCustomers}</b></td></tr>`).join('')+'</table></div><p class="small">यह मिलान ऐप में दर्ज मात्रा पर आधारित है। असली भौतिक गिनती से अंतर हो तो अलग से स्टॉक घटाएँ/बढ़ाएँ।</p>':'<p class="small">मिलान के लिए स्टॉक या किराया रिकॉर्ड नहीं मिला।</p>';
+};
+function selectedCustomerFigures(){const c=customers.find(x=>x.id===selectedCustomerId);if(!c)return null;const mine=entries.filter(e=>e.customerId===c.id),rent=mine.reduce((a,e)=>a+rentSummary(e).rent,0),paid=(c.payments||[]).reduce((a,p)=>a+(Number(p.amount)||0),0),qty=mine.reduce((a,e)=>a+rentSummary(e).outstanding,0);return {c,mine,rent,paid,due:Math.max(0,rent-paid),qty};}
+function sendCustomerWhatsApp(reminder){const x=selectedCustomerFigures();if(!x){alert('पहले ग्राहक चुनें।');return;}if(!x.c.phone){alert('इस ग्राहक का मोबाइल नंबर दर्ज नहीं है। ग्राहक की जानकारी में मोबाइल नंबर जोड़ें।');return;}const detail=x.mine.map(e=>`${e.material||'सामान'}: भेजा ${Number(e.qty)||0}, बाकी ${rentSummary(e).outstanding}`).join('\n');const receipt=`कृष्णा शटरिंग स्टोर\nग्राहक: ${x.c.name}\n${detail}\nकुल किराया: ${money(x.rent)}\nजमा भुगतान: ${money(x.paid)}\nबकाया रकम: ${money(x.due)}\nबाकी सामान: ${x.qty} नग\nतारीख: ${todayISO()}`;const message=reminder?`नमस्ते ${x.c.name} जी, कृष्णा शटरिंग स्टोर के हिसाब के अनुसार आपका बकाया ${money(x.due)} है और ${x.qty} नग सामान वापस आना बाकी है। कृपया भुगतान/वापसी की जानकारी दें।\n\n${receipt}`:receipt;window.open('https://wa.me/91'+String(x.c.phone).replace(/\\D/g,'')+'?text='+encodeURIComponent(message),'_blank');}
+$('customerReceiptBtn').onclick=()=>sendCustomerWhatsApp(false);$('customerReminderBtn').onclick=()=>sendCustomerWhatsApp(true);
 
 function cashTotals(list){const incoming=list.filter(x=>x.type==='in').reduce((a,x)=>a+(Number(x.amount)||0),0),outgoing=list.filter(x=>x.type==='out').reduce((a,x)=>a+(Number(x.amount)||0),0);return {incoming,outgoing};}
 function renderCash(){
