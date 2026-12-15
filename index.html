@@ -138,10 +138,19 @@ main{max-width:900px;padding:14px}
 <div id="customerShareBox" class="mutedbox" style="margin-top:12px"><h3 style="margin-top:0">ग्राहक को हिसाब दिखाने का लिंक</h3><p class="small">चुने हुए ग्राहक का अलग, अनुमान लगाना मुश्किल लिंक बनाएं। लिंक बंद भी कर सकते हैं। पूर्ण सुरक्षा के लिए Firebase Firestore Rules में केवल token वाले customerShares दस्तावेज़ का read और मालिक का write सुरक्षित होना जरूरी है।</p><button class="primary" id="makeShareBtn">ग्राहक लिंक बनाएं / अपडेट करें</button><button class="danger" id="revokeShareBtn" style="display:none">लिंक बंद करें</button><div id="shareLinkArea" class="small" style="margin-top:8px"></div></div>
 <div id="archivedCustomers" class="small"></div>
 <div id="dispatchArea" class="hide">
-<h3>इस ग्राहक को नया सामान भेजें</h3>
+<div class="mutedbox">
+<h3 style="margin-top:0">① इस ग्राहक को नया सामान भेजें</h3>
 <div class="row"><div><label>सामान</label><select id="material"></select></div><div><label>भेजी गई मात्रा</label><input id="qty" type="number" min="1" step="1" placeholder="मात्रा"></div></div>
 <label>भेजने की तारीख</label><input id="outDate" type="date">
-<button class="primary" id="saveEntry">इस ग्राहक के खाते में एंट्री सेव करें</button>
+<button class="primary" id="saveEntry">भेजने की एंट्री सेव करें</button>
+</div>
+<div class="mutedbox" style="margin-top:10px">
+<h3 style="margin-top:0">② ग्राहक से सामान वापस लें</h3>
+<label>कौन-सी भेजी गई एंट्री वापस आई?</label><select id="returnEntrySelect"><option value="">पहले सामान भेजने की एंट्री चुनें</option></select>
+<div class="row"><div><label>वापस आई मात्रा</label><input id="returnQty" type="number" min="1" step="1" placeholder="मात्रा"></div><div><label>वापसी की तारीख</label><input id="returnDate" type="date"></div></div>
+<button class="primary" id="saveReturnEntry">वापसी की एंट्री सेव करें</button>
+<p id="returnEntryMsg" class="small"></p>
+</div>
 </div>
 <div id="paymentBox" class="mutedbox" style="margin-top:12px">
 <h3 style="margin-top:0">ग्राहक से मिला भुगतान दर्ज करें</h3>
@@ -209,10 +218,10 @@ async function readPublic(){try{const [r,s]=await Promise.all([getDoc(doc(db,'st
 async function saveRates(){await setDoc(doc(db,'store','rates'),{items:rates,updatedAt:serverTimestamp()});$('syncState').textContent='रेट ऑनलाइन सेव हैं'}
 async function saveRules(){await setDoc(doc(db,'store','rules'),{items:rules,penalty,updatedAt:serverTimestamp()});$('syncState').textContent='नियम ऑनलाइन सेव हैं'}
 async function loadOwner(){
- const [r,s,cashSnap,inventorySnap]=await Promise.all([getDoc(doc(db,'store','rates')),getDoc(doc(db,'store','rules')),getDoc(doc(db,'store','cashbook')),getDoc(doc(db,'store','inventory'))]);
+ const [r,s,cashSnap,inventorySnap]=await Promise.all([getDoc(doc(db,'store','rates')),getDoc(db,'store','rules'),getDoc(db,'store','cashbook'),getDoc(db,'store','inventory')]);
  if(cashSnap.exists()){const cd=cashSnap.data();cashTransactions=Array.isArray(cd.transactions)?cd.transactions:[];cashOpeningBalance=Number(cd.openingBalance)||0;}else{cashTransactions=[];cashOpeningBalance=0;}
  if(inventorySnap.exists()){const iv=inventorySnap.data();inventoryItems=Array.isArray(iv.items)?iv.items:[];inventoryMovements=Array.isArray(iv.movements)?iv.movements:[];}else{inventoryItems=[];inventoryMovements=[];}
- if(r.exists()&&Array.isArray(r.data().items))rates=r.data().items;else await saveRates();
+ if(r.exists()&&Array.isArray(r.data().items)&&r.data().items.length)rates=r.data().items;else{rates=initialRates.slice(0,7).map(x=>({...x}));await saveRates();}
  if(s.exists()){rules=Array.isArray(s.data().items)?s.data().items:initialRules;penalty=s.data().penalty||penalty}else await saveRules();
  let cs=await getDocs(query(collection(db,'customers'),orderBy('createdAt','asc')));
  customers=cs.docs.map(d=>({id:d.id,...d.data()}));
@@ -438,6 +447,22 @@ async function loadSharedAccount(){
   $('sharedLedger').innerHTML=html;$('shareStatus').textContent='अपडेटेड हिसाब';
  }catch(e){console.error('Share Firestore read failed:',e);$('shareStatus').textContent='हिसाब नहीं खुला';$('sharedLedger').innerHTML='<p class="error">ग्राहक का हिसाब लोड नहीं हो पाया। '+esc(e&&e.code?e.code:'कनेक्शन या अनुमति की समस्या')+'</p><p class="small">दुकान मालिक से शेयर लिंक दोबारा बनाने को कहें।</p>';}
 }
+function renderDispatchEntryOptions(){
+ const mine=entries.filter(e=>e.customerId===selectedCustomerId);
+ const material=$('material');
+ if(material){
+  const keep=material.value;
+  material.innerHTML=rates.map(x=>`<option value="${esc(x.name)}">${esc(x.name)} — ₹${esc(x.rate)}/दिन</option>`).join('');
+  if(rates.some(x=>x.name===keep))material.value=keep;
+ }
+ const returnSel=$('returnEntrySelect');
+ if(returnSel){
+  const open=mine.filter(e=>rentSummary(e).outstanding>0);
+  returnSel.innerHTML='<option value="">भेजी गई एंट्री चुनें</option>'+open.map(e=>`<option value="${esc(e.id)}">${esc(e.material)} • भेजा ${esc(e.outDate)} • बाकी ${rentSummary(e).outstanding} नग</option>`).join('');
+  if(!open.length)returnSel.innerHTML='<option value="">अभी कोई सामान वापस आना बाकी नहीं है</option>';
+ }
+ if($('returnDate')&&!$('returnDate').value)$('returnDate').value=todayISO();
+}
 function renderCustomerControls(){
  const sel=$('customerSelect'),active=customers.filter(c=>!c.archived),archived=customers.filter(c=>c.archived);
  const classified=active.map(c=>{
@@ -458,6 +483,7 @@ function renderCustomerControls(){
  $('customerAccounts').innerHTML=`<div class="customer-columns"><section><h3>बकाया खाते (${dueAccounts.length})</h3><p class="small">पैसा बाकी है या कुछ सामान वापस आना बाकी है।</p>${dueAccounts.length?dueAccounts.map(card).join(''):'<p class="small">कोई बकाया खाता नहीं है।</p>'}</section><section><h3>क्लियर खाते (${clearAccounts.length})</h3><p class="small">पूरा पैसा मिल गया है और सारा सामान वापस आ गया है।</p>${clearAccounts.length?clearAccounts.map(card).join(''):'<p class="small">अभी कोई क्लियर खाता नहीं है।</p>'}</section></div>`;
  $('customerAccounts').querySelectorAll('[data-customer]').forEach(b=>b.onclick=()=>{selectedCustomerId=b.dataset.customer;$('customerSelect').value=selectedCustomerId;renderCustomerControls();renderEntries()});
  renderShareControls();
+ renderDispatchEntryOptions();
  $('customerAccounts').querySelectorAll('[data-archive]').forEach(b=>b.onclick=async()=>{
   const c=customers.find(x=>x.id===b.dataset.archive);if(!c)return;
   if(!confirm(`क्या “${c.name}” को सक्रिय सूची से हटाना है? उसका पुराना हिसाब सुरक्षित रहेगा और बाद में वापस जोड़ा जा सकेगा।`))return;
@@ -598,6 +624,24 @@ $('saveEntry').onclick=async()=>{
  if(!customer){alert('पहले ग्राहक का खाता चुनें।');return;}if(!Number.isInteger(qty)||qty<1||!outDate||!Number.isFinite(rate)){alert('सही मात्रा, तारीख और सामान का रेट जाँचें');return;}if(outDate>todayISO()){alert('भेजने की तारीख भविष्य की नहीं हो सकती');return;}
  try{$('saveEntry').disabled=true;await addDoc(collection(db,'entries'),{customer:customer.name,customerId:customer.id,material,qty,outDate,rate,returns:[],createdAt:serverTimestamp()});$('entryMsg').textContent=`${customer.name} के खाते में एंट्री सेव हो गई।`;$('qty').value='';await loadOwner();await refreshCustomerShare(customer.id);}
  catch(e){$('entryMsg').textContent='सेव नहीं हुआ: '+e.message;}finally{$('saveEntry').disabled=false;}
+};
+$('returnDate').value=todayISO();
+$('saveReturnEntry').onclick=async()=>{
+ const id=$('returnEntrySelect').value,e=entries.find(x=>x.id===id),qty=Number($('returnQty').value),date=$('returnDate').value;
+ if(!e){$('returnEntryMsg').textContent='पहले भेजी गई सामान एंट्री चुनें।';return;}
+ const summary=rentSummary(e);
+ if(!Number.isInteger(qty)||qty<1||qty>summary.outstanding){$('returnEntryMsg').textContent=`वापस मात्रा 1 से ${summary.outstanding} नग के बीच भरें।`;return;}
+ if(!date||date<e.outDate||date>todayISO()){$('returnEntryMsg').textContent='वापसी की सही तारीख भरें।';return;}
+ try{
+  $('saveReturnEntry').disabled=true;
+  const next=[...(Array.isArray(e.returns)?e.returns:[]),{qty,date}];
+  await updateDoc(doc(db,'entries',e.id),{returns:next});
+  $('returnQty').value='';
+  $('returnEntryMsg').textContent='वापसी की एंट्री सेव हो गई।';
+  await loadOwner();
+  await refreshCustomerShare(e.customerId);
+ }catch(err){$('returnEntryMsg').textContent='वापसी सेव नहीं हुई: '+err.message;}
+ finally{$('saveReturnEntry').disabled=false;}
 };
 if(!new URLSearchParams(location.search).has('share'))readPublic();
 </script></body></html>
