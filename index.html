@@ -4,7 +4,6 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#173b32">
 <script>/* Share-page mode: mark the document before styles are applied. */(function(){try{if(window.location.search.indexOf("share=")!==-1){document.documentElement.classList.add("share-mode");}}catch(e){}})();</script>
 <title>कृष्णा शटरिंग स्टोर</title>
-<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <style>
 :root{--g:#173b32;--bg:#f3f6f3;--ink:#18241f;--muted:#68756e;--line:#dce5df;--white:#fff}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Noto Sans Devanagari",sans-serif}header{background:var(--g);color:white;padding:18px 16px}header h1{font-size:21px;margin:0 0 4px}header p{margin:0;color:#dbe7e1;font-size:13px}main{max-width:850px;margin:auto;padding:12px}.panel{background:white;border-radius:14px;padding:15px;margin:12px 0;box-shadow:0 2px 10px #14251b0b}.top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}h2{font-size:18px;margin:0 0 12px}h3{font-size:15px;margin:16px 0 7px}p{line-height:1.5}.small{font-size:12px;color:var(--muted)}button{border:0;border-radius:9px;padding:10px 13px;background:#e6eee9;color:var(--g);font-weight:700;margin:4px 4px 4px 0}button.primary{background:var(--g);color:white}button.danger{background:#fae9e6;color:#922e21}input,textarea,select{width:100%;padding:11px;border:1px solid #cbd7d0;border-radius:9px;font:inherit;margin:5px 0 10px;background:white;color:var(--ink)}label{font-size:13px;font-weight:700;color:#47564e}.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}.item{padding:10px 0;border-bottom:1px solid #e8eeea}.item:last-child{border:0}.price{color:var(--g);font-weight:800}.rule{padding:9px 0;border-bottom:1px solid #e8eeea;line-height:1.55}.hide{display:none!important}html.share-mode #sharePanel{display:block!important}html.share-mode #authActions,html.share-mode #ownerLogin,html.share-mode #ownerPanel,html.share-mode #customerPanel{display:none!important}nav{display:flex;gap:6px;overflow:auto;padding:4px 0 10px}.tab{white-space:nowrap}.tab.active{background:var(--g);color:white}.pill{font-size:11px;background:#edf3ef;border-radius:20px;padding:5px 8px;color:#456257}.gridline{border:1px solid var(--line);border-radius:10px;overflow:hidden}table{width:100%;border-collapse:collapse;font-size:13px}td,th{border:1px solid var(--line);padding:8px;text-align:left}th{background:#edf3ef}.mutedbox{background:#f5f8f6;border-radius:9px;padding:10px}.section-title{display:flex;align-items:center;justify-content:space-between;gap:8px}.customer-switch{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:14px 0}.customer-switch button{margin:0;padding:13px 8px;border:1px solid var(--line);background:#eef3ef;color:var(--g);font-size:15px}.customer-switch button.active{background:var(--g);color:white;border-color:var(--g)}.customer-view{min-height:120px}.customer-columns{display:grid;grid-template-columns:1fr 1fr;gap:12px}.customer-columns>section{min-width:0}@media(max-width:520px){.customer-columns{grid-template-columns:1fr}}.account-list{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}.account-chip{margin:0;text-align:left;border:1px solid var(--line);background:#f6f9f7;color:var(--ink);padding:10px}.account-chip.active{border:2px solid var(--g);background:#eaf2ed}@media(max-width:520px){.account-list{grid-template-columns:1fr}}.customer-view h2{margin:8px 0 12px}.error{color:#a33225}.success{color:#17623e}.rent-card{border:1px solid var(--line);border-radius:10px;padding:11px;margin:10px 0}.rent-card .rent-head{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}.rent-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:9px 0}.rent-stat{background:#f3f7f4;border-radius:8px;padding:8px}.rent-stat b{display:block;font-size:15px}.return-form{display:grid;grid-template-columns:1fr 1fr auto;gap:7px;align-items:end}.return-form input{margin-bottom:4px}.edit-form{background:#f5f8f6;border:1px solid var(--line);border-radius:9px;padding:10px;margin-top:10px}.edit-form .row{gap:8px}.edit-form input,.edit-form select{margin-bottom:6px}@media(max-width:520px){.return-form{grid-template-columns:1fr 1fr}.return-form button{grid-column:1/-1}}@media(max-width:520px){.row{grid-template-columns:1fr}header h1{font-size:19px}}
 @media print{header,nav,.no-print,#login,#ownerLogin,#ownerPanel,.no-print{display:none!important}body{background:white}main{max-width:none;padding:0}.panel{box-shadow:none;margin:0;padding:0}.print-only{display:block!important}}
@@ -59,12 +58,6 @@ main{max-width:900px;padding:14px}
 .auth-actions button:disabled{opacity:.48;filter:saturate(.55);cursor:not-allowed}
 #ownerPanel{margin-top:0}
 #customerPanel{margin-top:14px;border-top:3px solid var(--accent)}
-/* Version 23: owner overview dashboard */
-.dashboard-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:12px 0}
-.dashboard-card{background:linear-gradient(145deg,#f7f9fc,#edf3f8);border:1px solid #dce5ee;border-radius:12px;padding:12px;min-width:0}
-.dashboard-card span{display:block;color:#647487;font-size:12px;line-height:1.4}
-.dashboard-card b{display:block;color:#183b56;font-size:19px;margin-top:5px;overflow-wrap:anywhere}
-@media(min-width:650px){.dashboard-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 /* Version 21: owner-only inventory loading, dated movement history */
 </style></head>
 <body>
@@ -74,19 +67,7 @@ main{max-width:900px;padding:14px}
 <section id="ownerLogin" class="panel hide"><h2>Login</h2><p class="small">आप और आपके पार्टनर एक ही लॉगिन का उपयोग कर सकते हैं।</p><label>ईमेल</label><input id="email" type="email" value="malikmohit140@gmail.com" autocomplete="username"><label>पासवर्ड</label><input id="password" type="password" autocomplete="current-password"><button class="primary" id="loginBtn">लॉगिन करें</button><button id="forgotBtn">पासवर्ड भूल गए?</button><button id="backPublicBtn">ग्राहक पेज पर वापस</button><p id="loginMsg" class="small"></p></section>
 <section id="ownerPanel" class="hide">
 <div class="panel top"><div><strong>दुकान प्रबंधन</strong><div class="small" id="syncState">डेटा कनेक्ट हो रहा है…</div></div></div>
-<section id="ownerDashboard" class="panel hide"><div class="top"><div><h2 style="margin:0">दुकान का पूरा हिसाब</h2><div class="small">एक नजर में आपकी दुकान की स्थिति</div></div><span class="pill" id="dashboardDate"></span></div>
-<div class="dashboard-grid">
-<div class="dashboard-card"><span>कुल चालू ग्राहक</span><b id="dashCustomers">0</b></div>
-<div class="dashboard-card"><span>कुल किराया बना</span><b id="dashRent">₹0</b></div>
-<div class="dashboard-card"><span>ग्राहकों से जमा भुगतान</span><b id="dashPaid">₹0</b></div>
-<div class="dashboard-card"><span>कुल किराया बकाया</span><b id="dashDue">₹0</b></div>
-<div class="dashboard-card"><span>दुकान में कुल आमदनी</span><b id="dashIncome">₹0</b></div>
-<div class="dashboard-card"><span>दुकान का कुल खर्च</span><b id="dashExpense">₹0</b></div>
-<div class="dashboard-card"><span>उपलब्ध नकद / बैंक बैलेंस</span><b id="dashBalance">₹0</b></div>
-<div class="dashboard-card"><span>स्टॉक रजिस्टर में कुल नग</span><b id="dashStock">0</b></div>
-<div class="dashboard-card"><span>ग्राहकों के पास बाकी नग*</span><b id="dashWithCustomers">0</b></div>
-</div><p class="small">*ग्राहकों के पास बाकी नग किराया एंट्री से गिने गए हैं। स्टॉक रजिस्टर अभी अलग मैन्युअल हिसाब है; दोनों का मिलान अपने-आप नहीं किया जाता।</p></section>
-<nav><button class="tab" data-page="dashboard" aria-expanded="false">दुकान का पूरा हिसाब</button><button class="tab" data-page="rates" aria-expanded="false">रेट लिस्ट</button><button class="tab" data-page="manage" aria-expanded="false">रेट बदलें</button><button class="tab" data-page="rulesEdit" aria-expanded="false">नियम बदलें</button><button class="tab" data-page="rent" aria-expanded="false">ग्राहक खाते</button><button class="tab" data-page="cash" aria-expanded="false">आमदनी / खर्च</button><button class="tab" data-page="inventory" aria-expanded="false">मेरा स्टॉक / सामान</button><button class="tab" data-page="backup" aria-expanded="false">बैकअप / रिपोर्ट</button></nav>
+<nav><button class="tab" data-page="rates" aria-expanded="false">रेट लिस्ट</button><button class="tab" data-page="manage" aria-expanded="false">रेट बदलें</button><button class="tab" data-page="rulesEdit" aria-expanded="false">नियम बदलें</button><button class="tab" data-page="rent" aria-expanded="false">ग्राहक खाते</button><button class="tab" data-page="cash" aria-expanded="false">आमदनी / खर्च</button><button class="tab" data-page="inventory" aria-expanded="false">मेरा स्टॉक / सामान</button></nav>
 <section id="page-rates" class="panel hide"><div class="top"><h2>रेट लिस्ट का प्रीव्यू</h2><span class="pill">ग्राहक पेज पर यही दिखेगा</span></div><div id="ownerRatesView"></div><button onclick="window.print()">प्रिंट / PDF</button></section>
 <section id="page-manage" class="panel hide"><h2>रेट बदलें / नया सामान जोड़ें</h2><p class="small">रेट बदलने पर ग्राहक पेज पर भी नया रेट दिखेगा।</p><div class="row"><div><label>सामान का नाम</label><input id="newName" placeholder="जैसे प्लेट"></div><div><label>रेट (₹)</label><input id="newRate" type="number" step="0.01" placeholder="जैसे 1.25"></div></div><label>रेट की इकाई / विवरण</label><input id="newUnit" placeholder="जैसे रुपये प्रति नग प्रतिदिन"><label>सूची / समूह का नाम</label><input id="newGroup" placeholder="जैसे दैनिक किराया या फोटो रेट"><button class="primary" id="saveRateBtn">रेट सेव करें</button><button id="clearRateBtn">नया रेट लिखें</button><div id="manageRates"></div></section>
 <section id="page-rulesEdit" class="panel hide"><h2>दुकान के नियम बदलें</h2><p class="small">हर नियम अलग लाइन में लिखें। सेव करने पर ग्राहक पेज पर भी अपडेट होगा।</p><label>नियम (एक लाइन में एक नियम)</label><textarea id="rulesText" rows="14"></textarea><label>जुर्माने / अतिरिक्त सूचना</label><input id="penaltyText"><button class="primary" id="saveRulesBtn">नियम सेव करें</button><p id="rulesMsg" class="small"></p></section>
@@ -116,13 +97,6 @@ main{max-width:900px;padding:14px}
 <button class="primary" id="invReduceBtn">स्टॉक कम करें</button></div>
 <h3>मेरा पूरा सामान</h3><div id="inventoryList"></div>
 <h3>सामान जोड़ने / घटाने का इतिहास</h3><div id="inventoryHistory"></div>
-</section>
-<section id="page-backup" class="panel hide">
-<h2>डेटा बैकअप / Excel रिपोर्ट</h2>
-<p class="small">यहाँ से आपकी दुकान का पूरा डेटा फोन में डाउनलोड होगा। बैकअप फाइल सुरक्षित रखें। इसमें ग्राहक खाते और निजी लेन-देन भी शामिल हैं।</p>
-<div class="mutedbox"><h3 style="margin-top:0">पूरा डेटा बैकअप</h3><p>ग्राहक, किराया एंट्री, भुगतान, आमदनी-खर्च, स्टॉक, स्टॉक इतिहास, रेट और नियम एक JSON बैकअप फाइल में सेव होंगे।</p><button class="primary" id="downloadBackupBtn">पूरा बैकअप डाउनलोड करें</button><p id="backupMsg" class="small"></p></div>
-<div class="mutedbox"><h3 style="margin-top:0">Excel रिपोर्ट डाउनलोड</h3><p>Excel फाइल में अलग-अलग शीट होंगी: ग्राहक, किराया एंट्री, ग्राहक भुगतान, आमदनी-खर्च, स्टॉक, स्टॉक इतिहास और रेट लिस्ट।</p><button class="primary" id="downloadExcelBtn">Excel रिपोर्ट डाउनलोड करें</button><p id="excelMsg" class="small"></p></div>
-<p class="small">सलाह: हर हफ्ते और कोई बड़ा बदलाव करने के बाद बैकअप डाउनलोड करके फोन या सुरक्षित Drive में रखें। अभी यह सुविधा डेटा डाउनलोड करती है; बैकअप वापस ऐप में डालने की सुविधा अलग से जोड़नी होगी।</p>
 </section>
 <section id="page-rent" class="panel hide">
 <h2>ग्राहक खाते और किराया एंट्री</h2>
@@ -226,7 +200,7 @@ async function loadOwner(){
  const activeCustomers=customers.filter(c=>!c.archived);
  if(!selectedCustomerId&&activeCustomers.length)selectedCustomerId=activeCustomers[0].id;
  if(selectedCustomerId&&!activeCustomers.some(c=>c.id===selectedCustomerId))selectedCustomerId=activeCustomers[0]?.id||'';
- renderOwner();renderPublic();renderCustomerControls();renderEntries();renderInventory();renderDashboard();
+ renderOwner();renderPublic();renderCustomerControls();renderEntries();renderInventory();
 }
 
 function inventoryId(){return crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random().toString(16).slice(2)}
@@ -236,7 +210,7 @@ function renderInventory(){
  $('inventoryKinds').textContent=inventoryItems.length;$('inventoryTotal').textContent=total.toLocaleString('en-IN');
  $('inventoryList').innerHTML=inventoryItems.length?`<div class="gridline"><table><thead><tr><th>सामान</th><th>साइज</th><th>कुल संख्या</th></tr></thead><tbody>${inventoryItems.map(x=>`<tr><td>${esc(x.name)}</td><td>${esc(x.size||'—')}</td><td><b>${Number(x.qty)||0}</b></td></tr>`).join('')}</tbody></table></div>`:'<p class="small">अभी कोई सामान नहीं जोड़ा गया। ऊपर से पहला सामान जोड़ें।</p>';
  $('invAdjustItem').innerHTML='<option value="">सामान चुनें</option>'+inventoryItems.map(x=>`<option value="${esc(x.id)}">${esc(inventoryLabel(x))} — ${Number(x.qty)||0} नग</option>`).join('');
- $('inventoryHistory').innerHTML=inventoryMovements.length?[...inventoryMovements].map((m,i)=>({...m,_i:i})).sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))||b._i-a._i).map(m=>`<div class="item"><div class="top"><b>${m.type==='in'?'स्टॉक बढ़ा':'स्टॉक घटा'} • ${m.type==='in'?'+':'−'}${Number(m.qty)||0}</b><span class="small">${esc(m.date||'')}</span></div><div>${esc(m.label||'सामान')}${m.note?' • '+esc(m.note):''}</div></div>`).join(''):'<p class="small">अभी कोई बदलाव दर्ज नहीं है।</p>'; renderDashboard();
+ $('inventoryHistory').innerHTML=inventoryMovements.length?[...inventoryMovements].map((m,i)=>({...m,_i:i})).sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))||b._i-a._i).map(m=>`<div class="item"><div class="top"><b>${m.type==='in'?'स्टॉक बढ़ा':'स्टॉक घटा'} • ${m.type==='in'?'+':'−'}${Number(m.qty)||0}</b><span class="small">${esc(m.date||'')}</span></div><div>${esc(m.label||'सामान')}${m.note?' • '+esc(m.note):''}</div></div>`).join(''):'<p class="small">अभी कोई बदलाव दर्ज नहीं है।</p>';
 }
 async function saveInventory(){await setDoc(doc(db,'store','inventory'),{items:inventoryItems,movements:inventoryMovements,updatedAt:serverTimestamp()});}
 $('invDate').value=$('invReduceDate').value=todayISO();
@@ -256,36 +230,6 @@ $('invReduceBtn').onclick=async()=>{
  try{$('invReduceBtn').disabled=true;await saveInventory();$('invReduceQty').value=$('invReduceNote').value='';renderInventory();alert('स्टॉक कम करने की एंट्री सेव हो गई।');}catch(e){alert('बदलाव सेव नहीं हुआ: '+e.message)}finally{$('invReduceBtn').disabled=false;}
 };
 
-function downloadLocalFile(filename,content,mime){
- const blob=new Blob([content],{type:mime}),url=URL.createObjectURL(blob),a=document.createElement('a');
- a.href=url;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);
-}
-function backupPayload(){
- return {app:'Krishna Shuttering Store',backupVersion:1,exportedAt:new Date().toISOString(),
-  rates,rules,penalty,customers,entries,
-  cashbook:{openingBalance:cashOpeningBalance,transactions:cashTransactions},
-  inventory:{items:inventoryItems,movements:inventoryMovements}};
-}
-$('downloadBackupBtn').onclick=()=>{
- try{const payload=backupPayload(),stamp=new Date().toISOString().slice(0,10);downloadLocalFile(`Krishna-Shuttering-Backup-${stamp}.json`,JSON.stringify(payload,null,2),'application/json;charset=utf-8');$('backupMsg').textContent='पूरा बैकअप डाउनलोड शुरू हो गया। इस फाइल को सुरक्षित रखें।';}
- catch(e){$('backupMsg').textContent='बैकअप नहीं बन पाया: '+e.message;}
-};
-$('downloadExcelBtn').onclick=()=>{
- try{
-  if(!window.XLSX)throw new Error('Excel लाइब्रेरी लोड नहीं हुई। इंटरनेट चालू करके पेज दोबारा खोलें।');
-  const wb=XLSX.utils.book_new(),add=(name,rows)=>XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(rows.length?rows:[{जानकारी:'कोई रिकॉर्ड नहीं'}]),name);
-  add('ग्राहक',customers.map(c=>({ग्राहक_ID:c.id,नाम:c.name||'',मोबाइल:c.phone||'',स्थिति:c.archived?'क्लियर/आर्काइव':'चालू',शेयर_लिंक_बना:c.shareToken?'हाँ':'नहीं'})));
-  add('किराया_एंट्री',entries.map(e=>({एंट्री_ID:e.id,ग्राहक:e.customer||'',सामान:e.material||'',मात्रा:e.qty||0,भेजने_की_तारीख:e.outDate||'',रेट:e.rate||0,वापसी:e.returns||[]})));
-  add('ग्राहक_भुगतान',customers.flatMap(c=>(Array.isArray(c.payments)?c.payments:[]).map(p=>({ग्राहक:c.name||'',तारीख:p.date||'',रकम:p.amount||0,नोट:p.note||'',भुगतान_ID:p.id||''}))));
-  add('आमदनी_खर्च',cashTransactions.map(t=>({प्रकार:t.type==='in'?'आमदनी':'खर्च',तारीख:t.date||'',नाम_या_कारण:t.from||t.note||'',रकम:t.amount||0,नोट:t.note||'',एंट्री_ID:t.id||''})));
-  add('स्टॉक',inventoryItems.map(x=>({सामान:x.name||'',साइज:x.size||'',कुल_संख्या:x.qty||0,आइटम_ID:x.id||''})));
-  add('स्टॉक_इतिहास',inventoryMovements.map(m=>({प्रकार:m.type==='in'?'स्टॉक बढ़ा':'स्टॉक घटा',तारीख:m.date||'',सामान:m.label||'',संख्या:m.qty||0,कारण_नोट:m.note||'',आइटम_ID:m.itemId||''})));
-  add('रेट_लिस्ट',rates.map(x=>({सामान:x.name||'',रेट:x.rate||0,इकाई:x.unit||'',समूह:x.group||''})));
-  add('नियम',rules.map((r,i)=>({क्रमांक:i+1,नियम:r}))); 
-  const stamp=new Date().toISOString().slice(0,10);XLSX.writeFile(wb,`Krishna-Shuttering-Report-${stamp}.xlsx`);$('excelMsg').textContent='Excel रिपोर्ट डाउनलोड शुरू हो गई।';
- }catch(e){$('excelMsg').textContent='Excel रिपोर्ट नहीं बनी: '+e.message;}
-};
-
 function cashTotals(list){const incoming=list.filter(x=>x.type==='in').reduce((a,x)=>a+(Number(x.amount)||0),0),outgoing=list.filter(x=>x.type==='out').reduce((a,x)=>a+(Number(x.amount)||0),0);return {incoming,outgoing};}
 function renderCash(){
  $('cashOpening').value=cashOpeningBalance||'';
@@ -296,7 +240,6 @@ function renderCash(){
  let run=cashOpeningBalance;const ordered=[...cashTransactions].sort((a,b)=>(a.date||'').localeCompare(b.date||'')||(a.createdAt||'').localeCompare(b.createdAt||''));
  $('cashHistory').innerHTML=ordered.length?ordered.slice().reverse().map(x=>{const sign=x.type==='in'?1:-1;return `<div class="item"><div class="top"><b>${x.type==='in'?'पैसा आया':'पैसा खर्च'} • ${money(x.amount)}</b><span class="small">${esc(x.date||'')}</span></div><div>${esc(x.type==='in'?(x.from||'नाम नहीं लिखा'):(x.note||'खर्च'))}${x.note&&x.type==='in'?' • '+esc(x.note):''}</div><div class="small">एंट्री सेव है</div><button class="danger" data-cash-delete="${esc(x.id)}">यह एंट्री हटाएँ</button></div>`}).join(''):'<p class="small">अभी कोई आमदनी या खर्च दर्ज नहीं है।</p>';
  $('cashHistory').querySelectorAll('[data-cash-delete]').forEach(b=>b.onclick=async()=>{if(!confirm('क्या यह आमदनी / खर्च की एंट्री हटानी है?'))return;cashTransactions=cashTransactions.filter(x=>x.id!==b.dataset.cashDelete);await saveCashData();renderCash();});
- renderDashboard();
 }
 async function saveCashData(){await setDoc(doc(db,'store','cashbook'),{openingBalance:cashOpeningBalance,transactions:cashTransactions,updatedAt:serverTimestamp()});}
 function makeCashId(){return crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random().toString(16).slice(2);}
@@ -316,15 +259,6 @@ function todayISO(){
   return `${y}-${m}-${day}`;
 }
 function money(n){return '₹'+(Number(n)||0).toLocaleString('en-IN',{maximumFractionDigits:2});}
-function renderDashboard(){
- const active=customers.filter(c=>!c.archived),allRent=entries.reduce((sum,e)=>sum+rentSummary(e).rent,0);
- const allPaid=customers.reduce((sum,c)=>sum+(Array.isArray(c.payments)?c.payments:[]).reduce((a,p)=>a+(Number(p.amount)||0),0),0);
- const due=customers.reduce((sum,c)=>{const rent=entries.filter(e=>e.customerId===c.id).reduce((a,e)=>a+rentSummary(e).rent,0);const paid=(Array.isArray(c.payments)?c.payments:[]).reduce((a,p)=>a+(Number(p.amount)||0),0);return sum+Math.max(0,rent-paid);},0),cash=cashTotals(cashTransactions),balance=cashOpeningBalance+cash.incoming-cash.outgoing;
- const stock=inventoryItems.reduce((sum,x)=>sum+(Number(x.qty)||0),0),withCustomers=entries.reduce((sum,e)=>sum+rentSummary(e).outstanding,0);
- const vals={dashCustomers:active.length,dashRent:money(allRent),dashPaid:money(allPaid),dashDue:money(due),dashIncome:money(cash.incoming),dashExpense:money(cash.outgoing),dashBalance:money(balance),dashStock:stock.toLocaleString('en-IN'),dashWithCustomers:withCustomers.toLocaleString('en-IN')};
- Object.entries(vals).forEach(([id,value])=>{const el=$(id);if(el)el.textContent=value;});
- const date=$('dashboardDate');if(date)date.textContent='आज: '+todayISO().split('-').reverse().join('/');
-}
 function rentSummary(e){
   const qty=Number(e.qty)||0,rate=Number(e.rate??((rates.find(x=>x.name===e.material)||{}).rate))||0;
   const rawReturns=Array.isArray(e.returns)?e.returns:[];
@@ -456,7 +390,6 @@ function bindPaymentDelete(){
  });
 }
 function renderEntries(){
- renderDashboard();
  const host=$('entries'),customer=customers.find(c=>c.id===selectedCustomerId);
  if(!customer){host.innerHTML='<p class="small">खाता देखने के लिए ग्राहक चुनें।</p>';return;}
  const list=entries.filter(e=>e.customerId===selectedCustomerId);
@@ -527,7 +460,7 @@ document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{
   x.classList.toggle('active',active);
   x.setAttribute('aria-expanded',String(active));
  });
- $('ownerDashboard').classList.toggle('hide',next!=='dashboard');['rates','manage','rulesEdit','rent','cash','inventory','backup'].forEach(p=>$('page-'+p).classList.toggle('hide',p!==next));if(next==='cash')renderCash();if(next==='inventory')renderInventory();
+ ['rates','manage','rulesEdit','rent','cash','inventory'].forEach(p=>$('page-'+p).classList.toggle('hide',p!==next));if(next==='cash')renderCash();if(next==='inventory')renderInventory();
 });
 $('cashMonth').value=todayISO().slice(0,7);$('cashInDate').value=$('cashOutDate').value=todayISO();
 $('cashMonth').onchange=renderCash;
