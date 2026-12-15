@@ -209,7 +209,7 @@ async function readPublic(){try{const [r,s]=await Promise.all([getDoc(doc(db,'st
 async function saveRates(){await setDoc(doc(db,'store','rates'),{items:rates,updatedAt:serverTimestamp()});$('syncState').textContent='रेट ऑनलाइन सेव हैं'}
 async function saveRules(){await setDoc(doc(db,'store','rules'),{items:rules,penalty,updatedAt:serverTimestamp()});$('syncState').textContent='नियम ऑनलाइन सेव हैं'}
 async function loadOwner(){
- const [r,s,cashSnap,inventorySnap]=await Promise.all([getDoc(doc(db,'store','rates')),get(Doc(db,'store','rules')),getDoc(db,'store','cashbook'),getDoc(db,'store','inventory')]);
+ const [r,s,cashSnap,inventorySnap]=await Promise.all([getDoc(doc(db,'store','rates')),getDoc(doc(db,'store','rules')),getDoc(db,'store','cashbook'),getDoc(db,'store','inventory')]);
  if(cashSnap.exists()){const cd=cashSnap.data();cashTransactions=Array.isArray(cd.transactions)?cd.transactions:[];cashOpeningBalance=Number(cd.openingBalance)||0;}else{cashTransactions=[];cashOpeningBalance=0;}
  if(inventorySnap.exists()){const iv=inventorySnap.data();inventoryItems=Array.isArray(iv.items)?iv.items:[];inventoryMovements=Array.isArray(iv.movements)?iv.movements:[];}else{inventoryItems=[];inventoryMovements=[];}
  if(r.exists()&&Array.isArray(r.data().items))rates=r.data().items;else await saveRates();
