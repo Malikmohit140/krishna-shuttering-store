@@ -673,7 +673,17 @@ $('serviceSaveDispatch').onclick=async()=>{
  const isDaily=/प्रतिदिन|प्रति.*दिन/i.test(String(rateItem.unit||''));
  if(!isDaily){alert('इस सामान की रेट लिस्ट में प्रतिदिन वाला रेट नहीं है। दैनिक किराया निकालने के लिए पहले दुकान सेटिंग में इसका रेट प्रति नग प्रतिदिन सेट करें।');return;}
  const data={customerId:customer.id,customerName:customer.name,customerPhone:customer.phone||'',itemName,outQty,outDate,note,rate:Number(rateItem.rate),rateUnit:rateItem.unit||'',returns:[],createdAt:new Date().toISOString()};const btn=$('serviceSaveDispatch');btn.disabled=true;
- try{const ref=await addDoc(collection(db,'serviceEntries'),data);serviceEntries.push({id:ref.id,...data});$('serviceItemName').value=$('serviceOutQty').value=$('serviceOutNote').value='';$('serviceEntryMsg').textContent='सामान भेजने की एंट्री सेव हो गई। रेट सेव हो गया और किराया दिन के हिसाब से जुड़ता रहेगा।';renderCustomerService();}catch(e){$('serviceEntryMsg').textContent='एंट्री सेव नहीं हुई: '+e.message;}finally{btn.disabled=false;}
+ try{
+  const ref=await addDoc(collection(db,'serviceEntries'),data);
+  // Firestore confirms the write before the form is cleared. Keep the saved
+  // document in the in-memory list so it remains visible when changing tabs.
+  serviceEntries=serviceEntries.filter(x=>x.id!==ref.id);
+  serviceEntries.push({id:ref.id,...data});
+  $('serviceItemName').value=$('serviceOutQty').value=$('serviceOutNote').value='';
+  $('serviceEntryMsg').textContent='✓ एंट्री ऑनलाइन सेव हो गई। दूसरे पेज पर जाकर वापस आने पर भी यह एंट्री रहेगी।';
+  renderCustomerService();
+ }catch(e){$('serviceEntryMsg').textContent='एंट्री सेव नहीं हुई: '+e.message;}
+ finally{btn.disabled=false;}
 };
 $('serviceItemName').onchange=updateServiceRatePreview;
 $('serviceOutDate').value=todayISO();
@@ -1154,6 +1164,17 @@ $('forgotBtn').onclick=async()=>{const email=$('email').value.trim();if(!email){
 $('logoutBtn').onclick=()=>signOut(auth);
 if(new URLSearchParams(location.search).has('share')){loadSharedAccount().catch(e=>{console.error('Share page error:',e);$('shareStatus').textContent='हिसाब लोड नहीं हुआ';$('sharedLedger').textContent='ग्राहक का हिसाब लोड नहीं हो पाया। दुकान मालिक से नया शेयर लिंक बनवाएँ।';})}else{onAuthStateChanged(auth,async user=>{if(user){$('authActions').classList.remove('hide');$('ownerLoginBtn').disabled=true;$('logoutBtn').disabled=false;$('ownerLogin').classList.add('hide');$('ownerPanel').classList.remove('hide');$('customerPanel').classList.remove('hide');$('syncState').textContent='डेटा लोड हो रहा है…';try{await resetOldCustomerHistoryOnce();await loadOwner()}catch(e){$('syncState').textContent='डेटा लोड नहीं हुआ: '+e.message}}else{$('authActions').classList.remove('hide');$('ownerLoginBtn').disabled=false;$('logoutBtn').disabled=true;$('ownerPanel').classList.add('hide');$('ownerLogin').classList.add('hide');$('customerPanel').classList.remove('hide');await readPublic()}});}
 let openOwnerPage='';
+// Android/browser Back can restore this page from the back-forward cache.
+// Re-fetch service entries on restore so the latest saved records are shown.
+window.addEventListener('pageshow',async event=>{
+ if(event.persisted && auth.currentUser){
+  try{
+   const snap=await getDocs(collection(db,'serviceEntries'));
+   serviceEntries=snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>String(b.outDate||'').localeCompare(String(a.outDate||''))||String(b.createdAt||'').localeCompare(String(a.createdAt||'')));
+   if(openOwnerPage==='customerService')renderCustomerService();
+  }catch(err){console.error('वापस आने पर एंट्री रीफ्रेश नहीं हुई:',err);}
+ }
+});
 document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{
  const next=openOwnerPage===b.dataset.page?'':b.dataset.page;
  openOwnerPage=next;
