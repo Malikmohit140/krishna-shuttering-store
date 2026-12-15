@@ -86,7 +86,7 @@ main{max-width:900px;padding:14px}
 <div class="dashboard-card"><span>स्टॉक रजिस्टर में कुल नग</span><b id="dashStock">0</b></div>
 <div class="dashboard-card"><span>ग्राहकों के पास बाकी नग*</span><b id="dashWithCustomers">0</b></div>
 </div><p class="small">*ग्राहकों के पास बाकी नग किराया एंट्री से गिने गए हैं। स्टॉक रजिस्टर अभी अलग मैन्युअल हिसाब है; दोनों का मिलान अपने-आप नहीं किया जाता।</p></section>
-<nav><button class="tab" data-page="dashboard" aria-expanded="false">दुकान का पूरा हिसाब</button><button class="tab" data-page="rates" aria-expanded="false">रेट लिस्ट</button><button class="tab" data-page="manage" aria-expanded="false">रेट बदलें</button><button class="tab" data-page="rulesEdit" aria-expanded="false">नियम बदलें</button><button class="tab" data-page="rent" aria-expanded="false">ग्राहक खाते</button><button class="tab" data-page="cash" aria-expanded="false">आमदनी / खर्च</button><button class="tab" data-page="inventory" aria-expanded="false">मेरा स्टॉक / सामान</button><button class="tab" data-page="backup" aria-expanded="false">बैकअप / रिपोर्ट</button></nav>
+<nav><button class="tab" data-page="dashboard" aria-expanded="false">दुकान का पूरा हिसाब</button><button class="tab" data-page="rates" aria-expanded="false">रेट लिस्ट</button><button class="tab" data-page="manage" aria-expanded="false">रेट बदलें</button><button class="tab" data-page="rulesEdit" aria-expanded="false">नियम बदलें</button><button class="tab" data-page="cash" aria-expanded="false">आमदनी / खर्च</button><button class="tab" data-page="inventory" aria-expanded="false">मेरा स्टॉक / सामान</button><button class="tab" data-page="backup" aria-expanded="false">बैकअप / रिपोर्ट</button></nav>
 <section id="page-rates" class="panel hide"><div class="top"><h2>रेट लिस्ट का प्रीव्यू</h2><span class="pill">ग्राहक पेज पर यही दिखेगा</span></div><div id="ownerRatesView"></div><button onclick="window.print()">प्रिंट / PDF</button></section>
 <section id="page-manage" class="panel hide"><h2>रेट बदलें / नया सामान जोड़ें</h2><p class="small">रेट बदलने पर ग्राहक पेज पर भी नया रेट दिखेगा।</p><div class="row"><div><label>सामान का नाम</label><input id="newName" placeholder="जैसे प्लेट"></div><div><label>रेट (₹)</label><input id="newRate" type="number" step="0.01" placeholder="जैसे 1.25"></div></div><label>रेट की इकाई / विवरण</label><input id="newUnit" placeholder="जैसे रुपये प्रति नग प्रतिदिन"><label>सूची / समूह का नाम</label><input id="newGroup" placeholder="जैसे दैनिक किराया या फोटो रेट"><button class="primary" id="saveRateBtn">रेट सेव करें</button><button id="clearRateBtn">नया रेट लिखें</button><div id="manageRates"></div></section>
 <section id="page-rulesEdit" class="panel hide"><h2>दुकान के नियम बदलें</h2><p class="small">हर नियम अलग लाइन में लिखें। सेव करने पर ग्राहक पेज पर भी अपडेट होगा।</p><label>नियम (एक लाइन में एक नियम)</label><textarea id="rulesText" rows="14"></textarea><label>जुर्माने / अतिरिक्त सूचना</label><input id="penaltyText"><button class="primary" id="saveRulesBtn">नियम सेव करें</button><p id="rulesMsg" class="small"></p></section>
@@ -126,7 +126,7 @@ main{max-width:900px;padding:14px}
 <div class="mutedbox"><h3 style="margin-top:0">Excel रिपोर्ट डाउनलोड</h3><p>Excel फाइल में अलग-अलग शीट होंगी: ग्राहक, किराया एंट्री, ग्राहक भुगतान, आमदनी-खर्च, स्टॉक, स्टॉक इतिहास और रेट लिस्ट।</p><button class="primary" id="downloadExcelBtn">Excel रिपोर्ट डाउनलोड करें</button><p id="excelMsg" class="small"></p></div>
 <p class="small">सलाह: हर हफ्ते और कोई बड़ा बदलाव करने के बाद बैकअप डाउनलोड करके फोन या सुरक्षित Drive में रखें। जरूरत पड़ने पर इसी पेज से JSON बैकअप Restore किया जा सकता है। Restore करने से पहले मौजूदा डेटा का नया बैकअप जरूर डाउनलोड करें।</p>
 </section>
-<section id="page-rent" class="panel hide">
+<section id="page-rent" class="panel hide" style="display:none!important">
 <h2>ग्राहक खाते और किराया एंट्री</h2>
 <p class="small">हर ग्राहक का अलग खाता बनेगा। एक ही ग्राहक को दोबारा सामान देने पर उसी खाते में नई एंट्री जुड़ेगी।</p>
 <div class="mutedbox"><h3 style="margin-top:0">नया ग्राहक जोड़ें</h3>
@@ -217,6 +217,23 @@ $('manageRates').querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>{const
 async function readPublic(){try{const [r,s]=await Promise.all([getDoc(doc(db,'store','rates')),getDoc(doc(db,'store','rules'))]);if(r.exists()&&Array.isArray(r.data().items))rates=r.data().items;if(s.exists()){rules=Array.isArray(s.data().items)?s.data().items:initialRules;penalty=s.data().penalty||penalty}$('publicSync').textContent='ऑनलाइन रेट अपडेट';}catch(e){$('publicSync').textContent='स्थानीय सूची दिख रही है';}renderPublic()}
 async function saveRates(){await setDoc(doc(db,'store','rates'),{items:rates,updatedAt:serverTimestamp()});$('syncState').textContent='रेट ऑनलाइन सेव हैं'}
 async function saveRules(){await setDoc(doc(db,'store','rules'),{items:rules,penalty,updatedAt:serverTimestamp()});$('syncState').textContent='नियम ऑनलाइन सेव हैं'}
+async function resetOldCustomerHistoryOnce(){
+ const markerRef=doc(db,'store','customerHistoryReset');
+ const marker=await getDoc(markerRef);
+ if(marker.exists()&&marker.data().done===true)return;
+ const ok=confirm('ग्राहक खाते का पुराना डेटा हमेशा के लिए हटाया जाएगा: सभी ग्राहक, सामान भेजने/वापसी की एंट्री और ग्राहक शेयर लिंक। रेट लिस्ट, आमदनी/खर्च, स्टॉक और बैकअप सुरक्षित रहेंगे। क्या आप पक्का हटाना चाहते हैं?');
+ if(!ok)throw new Error('ग्राहक इतिहास हटाना रद्द किया गया। पुष्टि करके दोबारा लॉगिन करें।');
+ const [customerDocs,entryDocs,shareDocs]=await Promise.all([
+  getDocs(collection(db,'customers')),
+  getDocs(collection(db,'entries')),
+  getDocs(collection(db,'customerShares'))
+ ]);
+ for(const d of entryDocs.docs)await deleteDoc(doc(db,'entries',d.id));
+ for(const d of shareDocs.docs)await deleteDoc(doc(db,'customerShares',d.id));
+ for(const d of customerDocs.docs)await deleteDoc(doc(db,'customers',d.id));
+ await setDoc(markerRef,{done:true,completedAt:serverTimestamp(),deletedCustomers:customerDocs.size,deletedEntries:entryDocs.size,deletedShares:shareDocs.size});
+ alert(`पुराना ग्राहक डेटा हटा दिया गया। ग्राहक: ${customerDocs.size}, सामान एंट्री: ${entryDocs.size}, शेयर लिंक: ${shareDocs.size}। बाकी दुकान का डेटा सुरक्षित है।`);
+}
 async function loadOwner(){
  const [r,s,cashSnap,inventorySnap]=await Promise.all([getDoc(doc(db,'store','rates')),getDoc(db,'store','rules'),getDoc(db,'store','cashbook'),getDoc(db,'store','inventory')]);
  if(cashSnap.exists()){const cd=cashSnap.data();cashTransactions=Array.isArray(cd.transactions)?cd.transactions:[];cashOpeningBalance=Number(cd.openingBalance)||0;}else{cashTransactions=[];cashOpeningBalance=0;}
@@ -581,7 +598,7 @@ $('ownerLoginBtn').onclick=()=>{$('ownerLogin').classList.remove('hide');$('emai
 $('loginBtn').onclick=async()=>{$('loginMsg').textContent='लॉगिन हो रहा है…';try{await signInWithEmailAndPassword(auth,$('email').value.trim(),$('password').value);$('loginMsg').textContent=''}catch(e){$('loginMsg').textContent='लॉगिन नहीं हुआ: '+e.message}};
 $('forgotBtn').onclick=async()=>{const email=$('email').value.trim();if(!email){$('loginMsg').textContent='पहले ईमेल पता भरें।';return}try{await sendPasswordResetEmail(auth,email);$('loginMsg').textContent='यदि ईमेल पंजीकृत है, तो रीसेट लिंक भेज दिया गया है। Spam/Junk भी देखें।'}catch(e){$('loginMsg').textContent='रीसेट ईमेल नहीं भेजा जा सका: '+e.message}};
 $('logoutBtn').onclick=()=>signOut(auth);
-if(new URLSearchParams(location.search).has('share')){loadSharedAccount().catch(e=>{console.error('Share page error:',e);$('shareStatus').textContent='हिसाब लोड नहीं हुआ';$('sharedLedger').textContent='ग्राहक का हिसाब लोड नहीं हो पाया। दुकान मालिक से नया शेयर लिंक बनवाएँ।';})}else{onAuthStateChanged(auth,async user=>{if(user){$('authActions').classList.remove('hide');$('ownerLoginBtn').disabled=true;$('logoutBtn').disabled=false;$('ownerLogin').classList.add('hide');$('ownerPanel').classList.remove('hide');$('customerPanel').classList.remove('hide');$('syncState').textContent='डेटा लोड हो रहा है…';try{await loadOwner()}catch(e){$('syncState').textContent='डेटा लोड नहीं हुआ: '+e.message}}else{$('authActions').classList.remove('hide');$('ownerLoginBtn').disabled=false;$('logoutBtn').disabled=true;$('ownerPanel').classList.add('hide');$('ownerLogin').classList.add('hide');$('customerPanel').classList.remove('hide');await readPublic()}});}
+if(new URLSearchParams(location.search).has('share')){loadSharedAccount().catch(e=>{console.error('Share page error:',e);$('shareStatus').textContent='हिसाब लोड नहीं हुआ';$('sharedLedger').textContent='ग्राहक का हिसाब लोड नहीं हो पाया। दुकान मालिक से नया शेयर लिंक बनवाएँ।';})}else{onAuthStateChanged(auth,async user=>{if(user){$('authActions').classList.remove('hide');$('ownerLoginBtn').disabled=true;$('logoutBtn').disabled=false;$('ownerLogin').classList.add('hide');$('ownerPanel').classList.remove('hide');$('customerPanel').classList.remove('hide');$('syncState').textContent='डेटा लोड हो रहा है…';try{await resetOldCustomerHistoryOnce();await loadOwner()}catch(e){$('syncState').textContent='डेटा लोड नहीं हुआ: '+e.message}}else{$('authActions').classList.remove('hide');$('ownerLoginBtn').disabled=false;$('logoutBtn').disabled=true;$('ownerPanel').classList.add('hide');$('ownerLogin').classList.add('hide');$('customerPanel').classList.remove('hide');await readPublic()}});}
 let openOwnerPage='';
 document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{
  const next=openOwnerPage===b.dataset.page?'':b.dataset.page;
