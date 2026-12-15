@@ -22,7 +22,7 @@ main{max-width:900px;padding:14px}
 #ownerPanel .panel{padding:17px}
 #ownerPanel h2{color:#183b56;font-size:19px}
 #ownerPanel h3{color:#294d67}
-#ownerPanel nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;padding:8px;background:#e6edf4;border:1px solid #d7e1ea;border-radius:13px;margin:12px 0 14px}
+#ownerPanel nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:8px;background:#e6edf4;border:1px solid #d7e1ea;border-radius:13px;margin:12px 0 14px}
 #ownerPanel nav .tab{margin:0;min-height:46px;padding:10px 7px;border:1px solid #d4dee8;background:#fff;color:#29465d;border-radius:10px;white-space:normal;box-shadow:0 1px 3px #173b5610}
 #ownerPanel nav .tab.active{background:#183b56;color:#fff;border-color:#183b56;box-shadow:0 4px 10px #183b5630}
 #ownerPanel button{border-radius:10px;transition:filter .15s,transform .15s}
@@ -104,6 +104,14 @@ main{max-width:900px;padding:14px}
   background:#4d684e;color:#fff;border-color:#4d684e;
   box-shadow:0 4px 10px #4d684e30;
 }
+
+#ownerPanel nav .tab[data-page="calculator"]{
+  background:#eef3fa;color:#2a5080;border-color:#c5d4e8;
+}
+#ownerPanel nav .tab[data-page="calculator"].active{
+  background:#2a5080;color:#fff;border-color:#2a5080;
+  box-shadow:0 4px 10px #2a508030;
+}
 #ownerPanel nav .tab:not(.active){font-weight:750}
 #ownerPanel nav .tab:not(.active):active{filter:brightness(.97)}
 
@@ -127,12 +135,42 @@ main{max-width:900px;padding:14px}
 <div class="dashboard-card"><span>स्टॉक रजिस्टर में कुल नग</span><b id="dashStock">0</b></div>
 <div class="dashboard-card"><span>ग्राहकों के पास बाकी नग*</span><b id="dashWithCustomers">0</b></div>
 </div><p class="small">*ग्राहकों के पास बाकी नग किराया एंट्री से गिने गए हैं। स्टॉक रजिस्टर अभी अलग मैन्युअल हिसाब है; दोनों का मिलान अपने-आप नहीं किया जाता।</p></section>
-<nav><button class="tab" data-page="customerService" aria-expanded="false">ग्राहक सेवा</button><button class="tab" data-page="dashboard" aria-expanded="false">दुकान का पूरा हिसाब</button><button class="tab" data-page="settings" aria-expanded="false">दुकान सेटिंग एवं रिपोर्ट</button><button class="tab" data-page="cash" aria-expanded="false">आमदनी / खर्च</button><button class="tab" data-page="inventory" aria-expanded="false">मेरा स्टॉक / सामान</button></nav>
+<nav><button class="tab" data-page="customerService" aria-expanded="false">ग्राहक सेवा</button><button class="tab" data-page="dashboard" aria-expanded="false">दुकान का पूरा हिसाब</button><button class="tab" data-page="calculator" aria-expanded="false">कैलकुलेटर</button><button class="tab" data-page="settings" aria-expanded="false">दुकान सेटिंग एवं रिपोर्ट</button><button class="tab" data-page="cash" aria-expanded="false">आमदनी / खर्च</button><button class="tab" data-page="inventory" aria-expanded="false">मेरा स्टॉक / सामान</button></nav>
 <section id="page-customerService" class="panel hide">
  <div class="top"><div><h2 style="margin:0">ग्राहक सेवा</h2><div class="small">हर ग्राहक का अलग खाता और सामान भेजने / वापस आने की तारीखवार एंट्री।</div></div><span class="pill" id="serviceCustomerCount">0 ग्राहक</span></div>
  <div class="mutedbox"><h3 style="margin-top:0">नया ग्राहक जोड़ें</h3><div class="row"><div><label>ग्राहक का नाम</label><input id="serviceNewName" placeholder="ग्राहक का पूरा नाम"></div><div><label>मोबाइल नंबर</label><input id="serviceNewPhone" type="tel" inputmode="numeric" placeholder="मोबाइल नंबर"></div></div><button class="primary" id="serviceAddCustomer">ग्राहक सेव करें</button><p class="small" id="serviceCustomerMsg"></p></div>
  <div class="mutedbox"><h3 style="margin-top:0">ग्राहक को सामान भेजें</h3><label>ग्राहक चुनें</label><select id="serviceCustomerSelect"><option value="">पहले ग्राहक जोड़ें</option></select><div class="row"><div><label>रेट लिस्ट से सामान चुनें</label><select id="serviceItemName"><option value="">सामान चुनें</option></select></div><div><label>कितनी मात्रा भेजी?</label><input id="serviceOutQty" type="number" min="1" step="1" inputmode="numeric" placeholder="नग / संख्या"></div></div><div class="mutedbox small" id="serviceRatePreview">सामान चुनने पर उसका तय रेट यहाँ दिखेगा।</div><label>किस तारीख को सामान भेजा?</label><input id="serviceOutDate" type="date"><label>नोट (वैकल्पिक)</label><input id="serviceOutNote" placeholder="जैसे साइट / गाड़ी / अन्य जानकारी"><button class="primary" id="serviceSaveDispatch">सामान भेजने की एंट्री सेव करें</button><p class="small" id="serviceEntryMsg"></p></div>
  <div class="top"><h3 style="margin:8px 0">ग्राहकों के खाते और पूरी एंट्री लिस्ट</h3><input id="serviceSearch" placeholder="ग्राहक का नाम / मोबाइल खोजें" style="max-width:230px"></div><div id="serviceCustomerList"></div>
+</section>
+
+<section id="page-calculator" class="panel hide">
+<div class="top"><div><h2 style="margin:0">शटरिंग किराया कैलकुलेटर</h2><div class="small">रोज का सामान और रेट भरें — किराया अपने आप निकलेगा। (यह कैलकुलेटर आपके फोन में लोकल सेव होता है, Firebase से अलग)</div></div></div>
+
+<div class="mutedbox">
+<h3 style="margin-top:0">1. प्रतिदिन का किराया रेट</h3>
+<div id="calcRates"></div>
+<button class="secondary" id="calcAddItem" style="margin-top:8px">＋ नया सामान और रेट जोड़ें</button>
+<p class="small">रेट रुपये प्रति नग, प्रति दिन के हिसाब से हैं।</p>
+</div>
+
+<div class="mutedbox" style="margin-top:12px">
+<h3 style="margin-top:0">2. सामान जाने की जानकारी</h3>
+<div id="calcEntries"></div>
+<button class="secondary" id="calcAddEntry" style="margin-top:8px">＋ नई एंट्री जोड़ें</button>
+</div>
+
+<div class="mutedbox" style="margin-top:12px;background:linear-gradient(145deg,#eef5ff,#f5f8fc)">
+<div class="rent-stats" style="grid-template-columns:1fr 1fr">
+<div class="rent-stat"><span class="small">सभी एंट्री का कुल किराया</span><b id="calcGrandTotal" style="font-size:22px;color:#174ea6">₹0.00</b></div>
+<div class="rent-stat"><span class="small">एक दिन का कुल किराया</span><b id="calcOneDayTotal">₹0.00</b></div>
+</div>
+<p class="small">हर एंट्री में सामान भेजने और वापस आने की तारीख व संख्या भरें। वापसी वाले दिन का किराया भी लगेगा। जो सामान वापस नहीं आया, उसका किराया आज तक जुड़ेगा।</p>
+<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px">
+<button class="primary" id="calcCopyBtn">हिसाब कॉपी करें</button>
+<button id="calcResetBtn" class="danger">सारा हिसाब रीसेट</button>
+</div>
+<p class="small" id="calcSaveStatus">जानकारी इसी ब्राउज़र में अपने आप सेव होती है।</p>
+</div>
 </section>
 <section id="page-settings" class="panel hide"><h2>दुकान सेटिंग एवं रिपोर्ट</h2><p class="small">रेट, नियम और दुकान की रिपोर्ट के सभी विकल्प एक जगह।</p><div class="customer-switch" style="grid-template-columns:1fr 1fr"><button type="button" data-settings-page="rates">रेट लिस्ट</button><button type="button" data-settings-page="manage">रेट बदलें</button><button type="button" data-settings-page="rulesEdit">नियम बदलें</button><button type="button" data-settings-page="backup">बैकअप / रिपोर्ट</button></div><div id="settingsContentHint" class="mutedbox small">ऊपर से कोई विकल्प चुनें।</div></section>
 <section id="page-rates" class="panel hide"><div class="top"><h2>रेट लिस्ट का प्रीव्यू</h2><span class="pill">ग्राहक पेज पर यही दिखेगा</span></div><div id="ownerRatesView"></div><button onclick="window.print()">प्रिंट / PDF</button></section>
@@ -1115,7 +1153,7 @@ document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{
   x.classList.toggle('active',active);
   x.setAttribute('aria-expanded',String(active));
  });
- $('ownerDashboard').classList.toggle('hide',next!=='dashboard');['customerService','settings','rates','manage','rulesEdit','rent','cash','inventory','backup'].forEach(p=>{const el=$('page-'+p);if(el)el.classList.toggle('hide',p!==next)});if(next==='cash')renderCash();if(next==='inventory')renderInventory();if(next==='customerService')renderCustomerService();
+ $('ownerDashboard').classList.toggle('hide',next!=='dashboard');['customerService','settings','rates','manage','rulesEdit','rent','cash','inventory','backup','calculator'].forEach(p=>{const el=$('page-'+p);if(el)el.classList.toggle('hide',p!==next)});if(next==='cash')renderCash();if(next==='inventory')renderInventory();if(next==='customerService')renderCustomerService();if(next==='calculator')renderCalculator();
 });
 $('cashMonth').value=todayISO().slice(0,7);$('cashInDate').value=$('cashOutDate').value=todayISO();
 $('cashMonth').onchange=renderCash;
@@ -1168,5 +1206,153 @@ $('saveReturnEntry').onclick=async()=>{
  }catch(err){$('returnEntryMsg').textContent='वापसी सेव नहीं हुई: '+err.message;}
  finally{$('saveReturnEntry').disabled=false;}
 };
+
+/* ========== शटरिंग किराया कैलकुलेटर (लोकल) ========== */
+const calcDefaultItems = [
+  {name:"प्लेट",rate:1.25},{name:"गाटर",rate:4},{name:"बल्ली",rate:2},
+  {name:"फट्टा",rate:1},{name:"बर्गर",rate:2},{name:"चादर",rate:5}
+];
+let calcState;
+try { calcState = JSON.parse(localStorage.getItem("shutteringRentCalc")); } catch(e) {}
+if(!calcState || !Array.isArray(calcState.items) || !Array.isArray(calcState.entries)) {
+  calcState = {items:calcDefaultItems.map(x=>({...x})),entries:[]};
+}
+calcState.items = calcState.items.map(x=>({...x}));
+calcState.entries = calcState.entries.map(e=>{
+  if(Array.isArray(e.events)) return {...e,events:e.events.map(v=>({...v,sent:[...(v.sent||[])],returned:[...(v.returned||[])]}))};
+  const sent=calcState.items.map((it,j)=>Number(e.counts?.[j])||0);
+  const events=[];
+  if(e.date) events.push({date:e.date,sent,returned:calcState.items.map(()=>0)});
+  if(e.returnDate) events.push({date:e.returnDate,sent:calcState.items.map(()=>0),returned:sent.map(()=>0)});
+  return {customerName:e.customerName||"",events};
+});
+const calcMoney=n=>"₹"+(Number(n)||0).toFixed(2);
+function calcSave(){
+  localStorage.setItem("shutteringRentCalc",JSON.stringify(calcState));
+  const el=$('calcSaveStatus'); if(el) el.textContent="आपका हिसाब इसी ब्राउज़र में अपने आप सेव हो गया है।";
+}
+function calcParseDate(v){
+  const m=String(v||"").trim().match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})$/);
+  if(!m)return null;
+  const d=new Date(+m[3],+m[2]-1,+m[1]); if(d.getFullYear()!==+m[3]||d.getMonth()!==+m[2]-1||d.getDate()!==+m[1])return null;
+  d.setHours(0,0,0,0);return d;
+}
+function calcDayDiff(a,b){return Math.floor((b-a)/86400000);}
+function calcEntry(e){
+  let total=0, dayNow=0, valid=true;
+  const today=new Date();today.setHours(0,0,0,0);
+  const ev=(e.events||[]).map((v,k)=>({...v,_date:calcParseDate(v.date),_k:k}))
+    .sort((a,b)=>(a._date||new Date(8640000000000000))-(b._date||new Date(8640000000000000))||a._k-b._k);
+  calcState.items.forEach((it,j)=>{
+    const lots=[];
+    for(const v of ev){
+      if(!v._date){if(String(v.date||"").trim())valid=false;continue;}
+      const sent=Math.max(0,Number(v.sent?.[j])||0);
+      const returned=Math.max(0,Number(v.returned?.[j])||0);
+      if(sent>0) lots.push({date:v._date,remaining:sent});
+      let left=returned;
+      for(const lot of lots){
+        if(left<=0) break;
+        if(lot.remaining<=0) continue;
+        const qty=Math.min(left,lot.remaining);
+        const days=Math.max(0,calcDayDiff(lot.date,v._date)+1);
+        total+=qty*(Number(it.rate)||0)*days;
+        lot.remaining-=qty;
+        left-=qty;
+      }
+      if(left>0) valid=false;
+    }
+    for(const lot of lots){
+      if(lot.remaining>0){
+        const days=Math.max(0,calcDayDiff(lot.date,today)+1);
+        total+=lot.remaining*(Number(it.rate)||0)*days;
+      }
+    }
+    dayNow+=lots.reduce((sum,lot)=>sum+lot.remaining,0)*(Number(it.rate)||0);
+  });
+  return {total,dayNow,valid};
+}
+function calcBlankEvent(){return {date:"",sent:calcState.items.map(()=>0),returned:calcState.items.map(()=>0)};}
+function renderCalculator(){
+  const rates=$('calcRates'); if(!rates) return;
+  rates.innerHTML="";
+  calcState.items.forEach((it,i)=>{
+    const row=document.createElement("div");
+    row.style.cssText="display:grid;grid-template-columns:1fr 100px 40px;gap:8px;align-items:center;margin:6px 0";
+    row.innerHTML=`<input value="${esc(it.name)}" data-calc-name="${i}" placeholder="सामान का नाम">
+      <input type="number" min="0" step="0.01" value="${esc(it.rate)}" data-calc-rate="${i}" placeholder="रेट">
+      <button class="danger" data-calc-delitem="${i}" ${i<6?'disabled title="पहले छह सामान हटाए नहीं जा सकते"':''} style="padding:8px">×</button>`;
+    rates.appendChild(row);
+  });
+  const entries=$('calcEntries'); entries.innerHTML="";
+  calcState.entries.forEach((entry,i)=>{
+    const box=document.createElement("div");
+    box.className="service-entry-card";
+    const movements=(entry.events||[]).map((ev,k)=>{
+      const sent=calcState.items.map((it,j)=>`<div><label class="small">${esc(it.name)} भेजा</label><input type="number" min="0" step="1" value="${esc(ev.sent?.[j]??0)}" data-calc-move="sent,${i},${k},${j}"></div>`).join("");
+      const returned=calcState.items.map((it,j)=>`<div><label class="small">${esc(it.name)} वापस</label><input type="number" min="0" step="1" value="${esc(ev.returned?.[j]??0)}" data-calc-move="returned,${i},${k},${j}"></div>`).join("");
+      return `<div class="mutedbox" style="margin:8px 0;padding:10px">
+        <div class="top"><b>लेन-देन ${k+1}</b><button class="danger" data-calc-delevent="${i},${k}" style="padding:6px 10px;font-size:12px">हटाएं</button></div>
+        <label class="small">तारीख (DD/MM/YYYY)</label><input type="text" placeholder="DD/MM/YYYY" value="${esc(ev.date||'')}" data-calc-eventdate="${i},${k}">
+        <b class="small" style="display:block;margin-top:8px">सामान भेजा</b><div class="row">${sent}</div>
+        <b class="small" style="display:block;margin-top:8px">सामान वापस आया</b><div class="row">${returned}</div>
+      </div>`;
+    }).join("");
+    const c=calcEntry(entry);
+    box.innerHTML=`<div class="top"><b>एंट्री ${i+1}</b>${calcState.entries.length>1?`<button class="danger" data-calc-delentry="${i}" style="padding:6px 10px;font-size:12px">हटाएं</button>`:''}</div>
+      <label class="small">ग्राहक / सामने वाले का नाम</label><input type="text" placeholder="जिसको सामान दिया उसका नाम" value="${esc(entry.customerName||'')}" data-calc-customer="${i}">
+      ${movements}
+      <button class="secondary" data-calc-addevent="${i}" style="margin-top:6px">＋ नई तारीख की एंट्री जोड़ें</button>
+      <div class="rent-stats" style="grid-template-columns:1fr 1fr;margin-top:10px">
+        <div class="rent-stat"><span class="small">आज का एक दिन का किराया</span><b>${calcMoney(c.dayNow)}</b></div>
+        <div class="rent-stat"><span class="small">कुल किराया</span><b class="price" data-calc-rent-total="${i}">${calcMoney(c.total)}</b></div>
+      </div>
+      ${c.valid?'':'<p class="small error">वापसी की संख्या भेजे गए बचे सामान से अधिक है या तारीख गलत है।</p>'}
+      <button class="primary" data-calc-printentry="${i}" style="margin-top:8px">इस एंट्री का PDF बनाएं</button>`;
+    entries.appendChild(box);
+  });
+  const all=calcState.entries.reduce((s,e)=>s+calcEntry(e).total,0);
+  $('calcGrandTotal').textContent=calcMoney(all);
+  $('calcOneDayTotal').textContent=calcMoney(calcState.entries.reduce((s,e)=>s+calcEntry(e).dayNow,0));
+  calcSave();
+  // Bind events
+  rates.querySelectorAll('[data-calc-name]').forEach(el=>el.oninput=()=>{calcState.items[+el.dataset.calcName].name=el.value;calcSave();});
+  rates.querySelectorAll('[data-calc-rate]').forEach(el=>el.oninput=()=>{calcState.items[+el.dataset.calcRate].rate=el.value;renderCalculator();});
+  rates.querySelectorAll('[data-calc-delitem]').forEach(el=>el.onclick=()=>{const i=+el.dataset.calcDelitem;if(i<6)return;calcState.items.splice(i,1);calcState.entries.forEach(e=>e.events.forEach(v=>{v.sent.splice(i,1);v.returned.splice(i,1);}));renderCalculator();});
+  entries.querySelectorAll('[data-calc-customer]').forEach(el=>el.oninput=()=>{calcState.entries[+el.dataset.calcCustomer].customerName=el.value;calcSave();});
+  entries.querySelectorAll('[data-calc-eventdate]').forEach(el=>el.oninput=()=>{const [i,k]=el.dataset.calcEventdate.split(',').map(Number);calcState.entries[i].events[k].date=el.value;const c=calcEntry(calcState.entries[i]);const t=document.querySelector(`[data-calc-rent-total="${i}"]`);if(t)t.textContent=calcMoney(c.total);$('calcGrandTotal').textContent=calcMoney(calcState.entries.reduce((a,x)=>a+calcEntry(x).total,0));$('calcOneDayTotal').textContent=calcMoney(calcState.entries.reduce((a,x)=>a+calcEntry(x).dayNow,0));calcSave();});
+  entries.querySelectorAll('[data-calc-move]').forEach(el=>el.oninput=()=>{const [type,i,k,j]=el.dataset.calcMove.split(',');calcState.entries[+i].events[+k][type][+j]=el.value;const c=calcEntry(calcState.entries[+i]);const t=document.querySelector(`[data-calc-rent-total="${i}"]`);if(t)t.textContent=calcMoney(c.total);$('calcGrandTotal').textContent=calcMoney(calcState.entries.reduce((a,x)=>a+calcEntry(x).total,0));$('calcOneDayTotal').textContent=calcMoney(calcState.entries.reduce((a,x)=>a+calcEntry(x).dayNow,0));calcSave();});
+  entries.querySelectorAll('[data-calc-addevent]').forEach(el=>el.onclick=()=>{calcState.entries[+el.dataset.calcAddevent].events.push(calcBlankEvent());renderCalculator();});
+  entries.querySelectorAll('[data-calc-delevent]').forEach(el=>el.onclick=()=>{const [i,k]=el.dataset.calcDelevent.split(',').map(Number);calcState.entries[i].events.splice(k,1);renderCalculator();});
+  entries.querySelectorAll('[data-calc-delentry]').forEach(el=>el.onclick=()=>{calcState.entries.splice(+el.dataset.calcDelentry,1);renderCalculator();});
+  entries.querySelectorAll('[data-calc-printentry]').forEach(el=>el.onclick=()=>calcPrintEntry(+el.dataset.calcPrintentry));
+}
+function calcPrintEntry(index){
+  const e=calcState.entries[index],c=calcEntry(e);if(!e)return;
+  const ev=e.events.map(v=>`<tr><td>${esc(v.date)}</td><td>${calcState.items.map((it,j)=>Number(v.sent?.[j])?`${esc(it.name)}: ${v.sent[j]}`:'').filter(Boolean).join('<br>')||'—'}</td><td>${calcState.items.map((it,j)=>Number(v.returned?.[j])?`${esc(it.name)}: ${v.returned[j]}`:'').filter(Boolean).join('<br>')||'—'}</td></tr>`).join('');
+  const w=window.open('','blank');if(!w){alert('PDF बनाने के लिए पॉपअप allow करें।');return;}
+  w.document.write(`<!DOCTYPE html><html lang="hi"><head><meta charset="UTF-8"><title>शटरिंग किराया बिल</title>
+  <style>body{font-family:system-ui,"Noto Sans Devanagari",sans-serif;color:#172033;margin:28px}h1{text-align:center;margin:0 0 5px;font-size:25px}.sub{text-align:center;margin:0 0 8px;color:#444}.phone{text-align:center;font-size:17px;font-weight:bold;color:#174ea6;margin:8px 0 14px}h2{font-size:19px;border-bottom:1px solid #aaa;padding-bottom:8px}table{width:100%;border-collapse:collapse;margin-top:18px}th,td{border:1px solid #888;padding:10px;text-align:left}th{background:#f1f3f5}.total{text-align:right;font-size:21px;font-weight:bold;margin-top:20px}.sign{display:flex;justify-content:space-between;margin-top:75px}.sign span{border-top:1px solid #555;padding-top:8px;width:38%;text-align:center}@media print{button{display:none}}</style></head><body>
+  <h1>कृष्णा शटरिंग स्टोर</h1><p class="sub">गोहाना, नज़दीक पानीपत चुंगी</p><p class="phone">☎ Phone: 7419188516 &nbsp; | &nbsp; 7404388516</p>
+  <h2>एंट्री ${index+1} — ${esc(e.customerName||'ग्राहक का नाम नहीं लिखा')}</h2>
+  <table><thead><tr><th>तारीख</th><th>सामान भेजा</th><th>सामान वापस आया</th></tr></thead><tbody>${ev}</tbody></table>
+  <p class="total">कुल किराया: ${calcMoney(c.total)}</p>
+  <div class="sign"><span>ग्राहक के हस्ताक्षर</span><span>दुकानदार के हस्ताक्षर</span></div>
+  <div style="text-align:center;margin-top:20px"><button onclick="window.print()" style="padding:10px 24px;font-size:15px">प्रिंट / PDF सेव करें</button></div>
+  </body></html>`);
+  w.document.close();
+  setTimeout(()=>w.print(),400);
+}
+// Bind top-level calculator buttons (once)
+document.getElementById('calcAddItem')?.addEventListener('click',()=>{calcState.items.push({name:'नया सामान',rate:0});calcState.entries.forEach(e=>e.events.forEach(v=>{v.sent.push(0);v.returned.push(0);}));renderCalculator();});
+document.getElementById('calcAddEntry')?.addEventListener('click',()=>{calcState.entries.push({customerName:'',events:[calcBlankEvent()]});renderCalculator();});
+document.getElementById('calcCopyBtn')?.addEventListener('click',async()=>{
+  const lines=['कृष्णा शटरिंग स्टोर','☎ 7419188516 | 7404388516','शटरिंग सामान किराया हिसाब'];
+  calcState.entries.forEach((e,i)=>{lines.push(`एंट्री ${i+1} | ${e.customerName||''}`);e.events.forEach(v=>lines.push(`${v.date} | भेजा: ${calcState.items.map((it,j)=>v.sent[j]?it.name+' '+v.sent[j]:'').filter(Boolean).join(', ')} | वापस: ${calcState.items.map((it,j)=>v.returned[j]?it.name+' '+v.returned[j]:'').filter(Boolean).join(', ')}`));lines.push('कुल किराया: '+calcMoney(calcEntry(e).total));});
+  try{await navigator.clipboard.writeText(lines.join('\\n'));$('calcSaveStatus').textContent='हिसाब कॉपी हो गया।';}catch(err){$('calcSaveStatus').textContent='कॉपी नहीं हो पाया।';}
+});
+document.getElementById('calcResetBtn')?.addEventListener('click',()=>{if(confirm('क्या आप पूरा हिसाब हटाकर शुरुआत से शुरू करना चाहते हैं?')){calcState={items:calcDefaultItems.map(x=>({...x})),entries:[]};renderCalculator();}});
+
+
 if(!new URLSearchParams(location.search).has('share'))readPublic();
 </script></body></html>
