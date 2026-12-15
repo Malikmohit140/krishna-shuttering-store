@@ -469,7 +469,16 @@ function serviceWhatsAppLink(c,token){
   msg+=`कुल किराया: ${serviceMoney(sum.totalRent)}\n`;
   msg+=`जमा भुगतान: ${serviceMoney(sum.paid)}\n`;
   msg+=`बकाया: ${serviceMoney(sum.due)}\n`;
-  msg+=`बाकी सामान: ${sum.pendingItems} नग\n\n`;
+  const pendingByItem={};
+  sum.logs.forEach(e=>{
+    const qty=serviceEntryCalc(e).remaining;
+    if(qty>0){
+      const name=String(e.itemName||'सामान').trim()||'सामान';
+      pendingByItem[name]=(pendingByItem[name]||0)+qty;
+    }
+  });
+  const pendingLines=Object.entries(pendingByItem).map(([name,qty])=>`${name}: ${qty} नग बाकी`);
+  msg+=`बाकी सामान:\n${pendingLines.length?pendingLines.join('\n'):'कोई सामान बाकी नहीं है'}\n\n`;
   msg+=`पूरा डिटेल देखने के लिए लिंक खोलें:\n${url}\n\n`;
   msg+=`धन्यवाद\nकृष्णा शटरिंग स्टोर\nमोहित मलिक: 7404388516`;
   return 'https://wa.me/91'+phone+'?text='+encodeURIComponent(msg);
