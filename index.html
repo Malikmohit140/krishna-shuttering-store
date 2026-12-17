@@ -299,7 +299,7 @@ main{max-width:900px;padding:14px}
 <script type="module">
 import{initializeApp}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import{getAuth,signInWithEmailAndPassword,sendPasswordResetEmail,onAuthStateChanged,signOut}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import{getFirestore,doc,getDoc,setDoc,collection,addDoc,getDocs,query,orderBy,serverTimestamp,updateDoc,deleteDoc,arrayUnion,arrayRemove}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import{getFirestore,doc,getDoc,setDoc,collection,addDoc,getDocs,query,orderBy,serverTimestamp,updateDoc,deleteDoc,arrayUnion,arrayRemove,writeBatch}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 const firebaseConfig={apiKey:"AIzaSyALeScZHlV3X9qhpApNTB50bZNBadLFPkI",authDomain:"krishna-shuttering-store.firebaseapp.com",projectId:"krishna-shuttering-store",storageBucket:"krishna-shuttering-store.firebasestorage.app",messagingSenderId:"624599742830",appId:"1:624599742830:web:5a4c9e9b81ce49b85ea97f",measurementId:"G-BFLBLSQCF2"};
 const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app),$=id=>document.getElementById(id);
 const initialRates=[
@@ -740,7 +740,7 @@ function renderCustomerService(){
     const z=serviceCustomerSummary(c);
     if(!z.isClear){alert('यह खाता अभी क्लियर नहीं है। पैसा और सारा सामान वापस होने के बाद ही स्थायी डिलीट होगा।');return;}
     const mine=serviceEntries.filter(e=>e.customerId===c.id);
-    if(!confirm(`आखिरी चेतावनी! “${c.name}” का ग्राहक खाता, ${mine.length} सामान एंट्री, भुगतान और शेयर लिंक हमेशा के लिए मिट जाएँगे। पहले JSON बैकअप बना लें। क्या पक्का डिलीट करना है?`))return;
+    if(!confirm(`आखिरी चेतावनी! “${c.name}” का ग्राहक खाता, ${mine.length} सामान एंट्री और शेयर लिंक मिट जाएँगे। उसके भुगतान की कैशबुक आमदनी ग्राहक के नाम, तारीख और रकम सहित सुरक्षित रहेगी। क्या पक्का डिलीट करना है?`))return;
     try{
       btn.disabled=true;
       const legacyIds=Array.isArray(c.legacyCustomerIds)?c.legacyCustomerIds:[];
@@ -752,7 +752,7 @@ function renderCustomerService(){
       await deleteDoc(doc(db,'serviceCustomers',c.id));
       serviceEntries=serviceEntries.filter(e=>e.customerId!==c.id);serviceCustomers=serviceCustomers.filter(x=>x.id!==c.id);
       customers=customers.filter(x=>!legacyIds.includes(x.id));entries=entries.filter(x=>!legacyEntries.some(y=>y.id===x.id));
-      renderCustomerService();renderDashboard();alert('क्लियर ग्राहक खाता और उससे जुड़े पुराने रिकॉर्ड स्थायी रूप से डिलीट हो गए।');
+      renderCustomerService();renderDashboard();alert('ग्राहक खाता और सामान एंट्री डिलीट हो गईं। उसके सभी भुगतान कैशबुक में नाम, तारीख और रकम सहित सुरक्षित रखे गए हैं।');
     }
     catch(err){btn.disabled=false;alert('डिलीट पूरा नहीं हो पाया: '+err.message+'। कुछ पुराने रिकॉर्ड बाकी हो सकते हैं; कृपया खाता दोबारा जाँचें।');}
   });
@@ -795,7 +795,7 @@ function renderCustomerService(){
     const payments=Array.isArray(c.payments)?[...c.payments,payment]:[payment];
     btn.disabled=true;
     try{
-      await updateDoc(doc(db,'serviceCustomers',cid),{payments});
+      await saveCustomerPaymentWithCash('serviceCustomers',cid,payments,c.name,payment);
       c.payments=payments;
       if(c.shareToken){try{await setDoc(doc(db,'serviceShares',c.shareToken),serviceSharePayload(c));}catch(_){}}
       renderCustomerService();
@@ -810,7 +810,7 @@ function renderCustomerService(){
     if(!confirm('यह भुगतान रिकॉर्ड हटाना है?'))return;
     const payments=(c.payments||[]).filter(p=>p.id!==pid);
     try{
-      await updateDoc(doc(db,'serviceCustomers',cid),{payments});
+      await deleteCustomerPaymentWithCash('serviceCustomers',cid,payments,pid);
       c.payments=payments;
       if(c.shareToken){try{await setDoc(doc(db,'serviceShares',c.shareToken),serviceSharePayload(c));}catch(_){}}
       renderCustomerService();
@@ -966,11 +966,26 @@ function renderCash(){
  const month=$('cashMonth').value||todayISO().slice(0,7),m=cashTotals(cashTransactions.filter(x=>(x.date||'').slice(0,7)===month));$('cashMonthSummary').textContent=money(m.incoming)+' / '+money(m.outgoing);
  $('cashMonthDetails').innerHTML=`<b>${esc(month)}</b><p>इस महीने कुल आया: <b class="success">${money(m.incoming)}</b></p><p>इस महीने कुल खर्च: <b class="error">${money(m.outgoing)}</b></p><p>इस महीने का शुद्ध फर्क: <b>${money(m.incoming-m.outgoing)}</b></p>`;
  let run=cashOpeningBalance;const ordered=[...cashTransactions].sort((a,b)=>(a.date||'').localeCompare(b.date||'')||(a.createdAt||'').localeCompare(b.createdAt||''));
- $('cashHistory').innerHTML=ordered.length?ordered.slice().reverse().map(x=>{const sign=x.type==='in'?1:-1;return `<div class="item"><div class="top"><b>${x.type==='in'?'पैसा आया':'पैसा खर्च'} • ${money(x.amount)}</b><span class="small">${esc(x.date||'')}</span></div><div>${esc(x.type==='in'?(x.from||'नाम नहीं लिखा'):(x.note||'खर्च'))}${x.note&&x.type==='in'?' • '+esc(x.note):''}</div><div class="small">एंट्री सेव है</div><button class="danger" data-cash-delete="${esc(x.id)}">यह एंट्री हटाएँ</button></div>`}).join(''):'<p class="small">अभी कोई आमदनी या खर्च दर्ज नहीं है।</p>';
+ $('cashHistory').innerHTML=ordered.length?ordered.slice().reverse().map(x=>{const linked=!!x.linkedPaymentId;return `<div class="item"><div class="top"><b>${x.type==='in'?'पैसा आया':'पैसा खर्च'} • ${money(x.amount)}</b><span class="small">${esc(x.date||'')}</span></div><div>${esc(x.type==='in'?(x.from||'नाम नहीं लिखा'):(x.note||'खर्च'))}${x.note&&x.type==='in'?' • '+esc(x.note):''}</div><div class="small">${linked?'ग्राहक भुगतान का सुरक्षित रिकॉर्ड — ग्राहक खाता डिलीट होने पर भी सुरक्षित रहेगा।':'एंट्री सेव है'}</div>${linked?'':'<button class="danger" data-cash-delete="'+esc(x.id)+'">यह एंट्री हटाएँ</button>'}</div>`}).join(''):'<p class="small">अभी कोई आमदनी या खर्च दर्ज नहीं है।</p>';
  $('cashHistory').querySelectorAll('[data-cash-delete]').forEach(b=>b.onclick=async()=>{if(!confirm('क्या यह आमदनी / खर्च की एंट्री हटानी है?'))return;cashTransactions=cashTransactions.filter(x=>x.id!==b.dataset.cashDelete);await saveCashData();renderCash();});
  renderDashboard();
 }
 async function saveCashData(){await setDoc(doc(db,'store','cashbook'),{openingBalance:cashOpeningBalance,transactions:cashTransactions,updatedAt:serverTimestamp()});}
+// ग्राहक भुगतान और दुकान की आमदनी एक ही Firestore batch में सेव/हटाएँ, ताकि दोनों हिसाब साथ रहें।
+async function saveCustomerPaymentWithCash(collectionName,customerId,updatedPayments,customerName,payment){
+ const nextCash=[...cashTransactions.filter(x=>x.linkedPaymentId!==payment.id),{id:'payment-'+payment.id,linkedPaymentId:payment.id,type:'in',from:customerName,amount:Number(payment.amount)||0,date:payment.date||todayISO(),note:payment.note||'ग्राहक खाते में जमा',createdAt:payment.createdAt||new Date().toISOString()}];
+ const batch=writeBatch(db);
+ batch.update(doc(db,collectionName,customerId),{payments:updatedPayments});
+ batch.set(doc(db,'store','cashbook'),{openingBalance:cashOpeningBalance,transactions:nextCash,updatedAt:serverTimestamp()},{merge:true});
+ await batch.commit();cashTransactions=nextCash;
+}
+async function deleteCustomerPaymentWithCash(collectionName,customerId,updatedPayments,paymentId){
+ const nextCash=cashTransactions.filter(x=>x.linkedPaymentId!==paymentId);
+ const batch=writeBatch(db);
+ batch.update(doc(db,collectionName,customerId),{payments:updatedPayments});
+ batch.set(doc(db,'store','cashbook'),{openingBalance:cashOpeningBalance,transactions:nextCash,updatedAt:serverTimestamp()},{merge:true});
+ await batch.commit();cashTransactions=nextCash;
+}
 function makeCashId(){return crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random().toString(16).slice(2);}
 function dayCountInclusive(a,b){
   if(!a||!b)return 0;
@@ -1158,7 +1173,8 @@ async function loadSharedAccount(){
       const payments=Array.isArray(data.payments)?data.payments:[];
       const totalRent=Number(data.totalRent)||entries.reduce((s,e)=>s+(Number(e.totalRent)||0),0);
       const paid=Number(data.paid)||payments.reduce((s,p)=>s+(Number(p.amount)||0),0);
-      const due=Number(data.due)!=null?Number(data.due):Math.max(0,totalRent-paid);
+      const sharedDue=Number(data.due);
+      const due=Number.isFinite(sharedDue)?Math.max(0,sharedDue):Math.max(0,totalRent-paid);
       const pending=Number(data.pendingItems)||entries.reduce((s,e)=>s+(Number(e.remaining)||0),0);
 
       let html=`<div class="mutedbox">
@@ -1278,7 +1294,7 @@ function renderCustomerControls(){
   const total=mine.reduce((sum,e)=>sum+rentSummary(e).rent,0),out=mine.reduce((sum,e)=>sum+rentSummary(e).outstanding,0);
   const paid=(Array.isArray(c.payments)?c.payments:[]).reduce((sum,p)=>sum+(Number(p.amount)||0),0),due=Math.max(0,total-paid);
   if(out!==0||due>=0.005){alert('यह खाता अभी क्लियर नहीं है। इसे स्थायी रूप से डिलीट नहीं किया जा सकता।');return;}
-  if(!confirm(`सावधान! “${c.name}” का पूरा ग्राहक खाता, भुगतान और ${mine.length} सामान एंट्री हमेशा के लिए डिलीट हो जाएगी। यह वापस नहीं आएगा। क्या आप पक्का डिलीट करना चाहते हैं?`))return;
+  if(!confirm(`सावधान! “${c.name}” का ग्राहक खाता और ${mine.length} सामान एंट्री डिलीट होंगी। भुगतान की आमदनी कैशबुक में नाम, तारीख और रकम सहित सुरक्षित रहेगी। क्या आप पक्का डिलीट करना चाहते हैं?`))return;
   try{
    b.disabled=true;
    for(const e of mine)await deleteDoc(doc(db,'entries',e.id));
@@ -1287,7 +1303,7 @@ function renderCustomerControls(){
    customers=customers.filter(x=>x.id!==c.id);entries=entries.filter(e=>e.customerId!==c.id);
    if(selectedCustomerId===c.id)selectedCustomerId=customers.find(x=>!x.archived)?.id||'';
    renderCustomerControls();renderEntries();
-   alert('क्लियर ग्राहक खाता स्थायी रूप से डिलीट हो गया।');
+   alert('ग्राहक खाता डिलीट हो गया। उसकी भुगतान आमदनी कैशबुक में सुरक्षित है।');
   }catch(err){b.disabled=false;alert('डिलीट पूरा नहीं हो पाया: '+err.message+'। कुछ रिकॉर्ड हट चुके हों तो दोबारा जाँचें।');}
  });
  $('archivedCustomers').innerHTML=archived.length?'<h3>सूची से हटाए गए ग्राहक (पुराना हिसाब सुरक्षित)</h3>'+archived.map(c=>`<div class="item"><b>${esc(c.name)}</b> <button data-restore="${esc(c.id)}">वापस जोड़ें</button></div>`).join(''):'';
@@ -1297,7 +1313,7 @@ function bindPaymentDelete(){
  $('entries').querySelectorAll('[data-payment-delete]').forEach(btn=>btn.onclick=async()=>{
   const customer=customers.find(c=>c.id===selectedCustomerId);if(!customer)return;
   const id=btn.dataset.paymentDelete;if(!id||!confirm('क्या यह भुगतान रिकॉर्ड हटाना है?'))return;
-  try{btn.disabled=true;const current=Array.isArray(customer.payments)?customer.payments:[],target=current.find(p=>p.id===id);if(!target)return;await updateDoc(doc(db,'customers',customer.id),{payments:arrayRemove(target)});customer.payments=current.filter(p=>p.id!==id);renderCustomerControls();renderEntries();await refreshCustomerShare(customer.id);}
+  try{btn.disabled=true;const current=Array.isArray(customer.payments)?customer.payments:[],target=current.find(p=>p.id===id);if(!target)return;await deleteCustomerPaymentWithCash('customers',customer.id,current.filter(p=>p.id!==id),id);customer.payments=current.filter(p=>p.id!==id);renderCustomerControls();renderEntries();await refreshCustomerShare(customer.id);}
   catch(err){btn.disabled=false;alert('भुगतान रिकॉर्ड नहीं हट पाया: '+err.message);}
  });
 }
@@ -1410,7 +1426,7 @@ $('savePayment').onclick=async()=>{
  if(!Number.isFinite(amount)||amount<=0||!date||date>todayISO()){alert('सही जमा रकम और तारीख भरें।');return;}
  const payments=Array.isArray(customer.payments)?customer.payments:[];
  const payment={id:(crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random().toString(16).slice(2)),amount,date,note,createdAt:new Date().toISOString()};
- try{$('savePayment').disabled=true;await updateDoc(doc(db,'customers',customer.id),{payments:arrayUnion(payment)});customer.payments=[...payments,payment];$('paymentAmount').value='';$('paymentNote').value='';$('paymentMsg').textContent='भुगतान सेव हो गया।';renderCustomerControls();renderEntries();await refreshCustomerShare(customer.id);}
+ try{$('savePayment').disabled=true;await saveCustomerPaymentWithCash('customers',customer.id,[...payments,payment],customer.name,payment);customer.payments=[...payments,payment];$('paymentAmount').value='';$('paymentNote').value='';$('paymentMsg').textContent='भुगतान सेव हो गया।';renderCustomerControls();renderEntries();await refreshCustomerShare(customer.id);}
  catch(e){$('paymentMsg').textContent='भुगतान सेव नहीं हुआ: '+e.message;}finally{$('savePayment').disabled=false;}
 };
 $('saveEntry').onclick=async()=>{
