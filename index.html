@@ -197,7 +197,7 @@ main{max-width:900px;padding:14px}
 <div class="mutedbox"><h3 style="margin-top:0">पैसा आया</h3><div class="row"><div><label>किससे पैसा आया? (ग्राहक / अन्य)</label><input id="cashInFrom" placeholder="ग्राहक का नाम"></div><div><label>रकम (₹)</label><input id="cashInAmount" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="रकम"></div></div><div class="row"><div><label>तारीख</label><input id="cashInDate" type="date"></div><div><label>नोट (वैकल्पिक)</label><input id="cashInNote" placeholder="नकद / UPI / किस बात के पैसे"></div></div><button class="primary" id="saveCashIn">आमदनी सेव करें</button></div>
 <div class="mutedbox"><h3 style="margin-top:0">पैसा खर्च हुआ</h3><div class="row"><div><label>किस काम के लिए खर्च किया?</label><input id="cashOutNote" placeholder="जैसे गाड़ी किराया, मरम्मत, मजदूरी"></div><div><label>रकम (₹)</label><input id="cashOutAmount" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="रकम"></div></div><label>तारीख</label><input id="cashOutDate" type="date"><button class="primary" id="saveCashOut">खर्च सेव करें</button></div>
 <div class="top"><h3>महीने का हिसाब</h3><input id="cashMonth" type="month" style="max-width:190px"></div><div id="cashMonthDetails" class="mutedbox"></div>
-<h3>आमदनी और खर्च की पूरी एंट्री</h3><div id="cashHistory"></div><div class="mutedbox" style="margin-top:18px;border:1px solid #b94a48"><h3 style="margin-top:0">कैशबुक साफ करें</h3><p class="small">इससे कैशबुक की सभी आमदनी और खर्च की एंट्री तथा शुरुआती बैलेंस स्थायी रूप से हट जाएंगे। ग्राहक खातों में दर्ज पेमेंट का पुराना रिकॉर्ड सुरक्षित रहेगा।</p><button class="danger" id="clearCashbookBtn" type="button">कैशबुक स्थायी रूप से साफ करें</button></div>
+<div class="mutedbox" style="margin:14px 0"><button type="button" id="paymentHistoryToggle" class="primary" style="width:100%">Payment History</button><div id="paymentHistoryContent" hidden style="margin-top:12px"><p class="small">ग्राहक के नाम पर क्लिक करें, उसकी सभी जमा पेमेंट देखने के लिए।</p><div id="paymentHistoryNames"></div></div></div><h3>आमदनी और खर्च की पूरी एंट्री</h3><div id="cashHistory"></div><div class="mutedbox" style="margin-top:18px;border:1px solid #b94a48"><h3 style="margin-top:0">कैशबुक साफ करें</h3><p class="small">इससे कैशबुक की सभी आमदनी और खर्च की एंट्री तथा शुरुआती बैलेंस स्थायी रूप से हट जाएंगे। ग्राहक खातों में दर्ज पेमेंट का पुराना रिकॉर्ड सुरक्षित रहेगा।</p><button class="danger" id="clearCashbookBtn" type="button">कैशबुक स्थायी रूप से साफ करें</button></div>
 </section>
 <section id="page-inventory" class="panel hide">
 <h2>मेरा स्टॉक / सामान</h2>
@@ -960,6 +960,17 @@ function sendCustomerWhatsApp(reminder){const x=selectedCustomerFigures();if(!x)
 $('customerReceiptBtn').onclick=()=>sendCustomerWhatsApp(false);$('customerReminderBtn').onclick=()=>sendCustomerWhatsApp(true);
 
 function cashTotals(list){const incoming=list.filter(x=>x.type==='in').reduce((a,x)=>a+(Number(x.amount)||0),0),outgoing=list.filter(x=>x.type==='out').reduce((a,x)=>a+(Number(x.amount)||0),0);return {incoming,outgoing};}
+function renderPaymentHistory(){
+ const box=$('paymentHistoryNames');
+ if(!box)return;
+ const linked=cashTransactions.filter(x=>x.type==='in'&&x.linkedPaymentId);
+ const groups=new Map();
+ linked.forEach(x=>{const name=String(x.from||'नाम नहीं लिखा').trim()||'नाम नहीं लिखा';const key=name.toLocaleLowerCase('hi');if(!groups.has(key))groups.set(key,{name,items:[]});groups.get(key).items.push(x);});
+ const list=[...groups.values()].sort((a,b)=>a.name.localeCompare(b.name,'hi'));
+ box.innerHTML=list.length?list.map((g,i)=>{const total=g.items.reduce((sum,x)=>sum+(Number(x.amount)||0),0);return `<div class="item"><button type="button" data-payment-name="${i}" style="width:100%;text-align:left"><b>${esc(g.name)}</b> <span style="float:right">${money(total)} • ${g.items.length} पेमेंट</span></button><div data-payment-person="${i}" hidden style="margin-top:10px">${g.items.slice().sort((a,b)=>(b.date||'').localeCompare(a.date||'')).map((x,j)=>`<div class="mutedbox"><div class="top"><b>${money(x.amount)}</b><span class="small">${esc(x.date||'')}</span></div><div class="small">${esc(x.note||'भुगतान का नोट नहीं')}</div><button type="button" data-payment-detail="${i}-${j}">भुगतान का पूरा विवरण देखें</button><div data-payment-detail-box="${i}-${j}" hidden class="mutedbox"><b>भुगतान का पूरा विवरण</b><p>ग्राहक का नाम: ${esc(x.from||'नाम नहीं लिखा')}</p><p>जमा तारीख: ${esc(x.date||'तारीख उपलब्ध नहीं')}</p><p>जमा रकम: <b>${money(x.amount)}</b></p><p>नोट / भुगतान का माध्यम: ${esc(x.note||'नहीं लिखा')}</p><p class="small">यह रिकॉर्ड ग्राहक खाते से अलग कैशबुक में सुरक्षित है।</p></div></div>`).join('')}</div></div>`}).join(''):'<p class="small">अभी ग्राहक भुगतान की कोई हिस्ट्री उपलब्ध नहीं है।</p>';
+ box.querySelectorAll('[data-payment-name]').forEach(b=>b.onclick=()=>{const panel=box.querySelector('[data-payment-person="'+b.dataset.paymentName+'"]');if(panel)panel.hidden=!panel.hidden;});
+ box.querySelectorAll('[data-payment-detail]').forEach(b=>b.onclick=()=>{const panel=box.querySelector('[data-payment-detail-box="'+b.dataset.paymentDetail+'"]');if(panel)panel.hidden=!panel.hidden;b.textContent=panel&&panel.hidden?'भुगतान का पूरा विवरण देखें':'विवरण बंद करें';});
+}
 function renderCash(){
  $('cashOpening').value=cashOpeningBalance||'';
  const totals=cashTotals(cashTransactions),balance=cashOpeningBalance+totals.incoming-totals.outgoing;
@@ -970,6 +981,7 @@ function renderCash(){
  $('cashHistory').innerHTML=ordered.length?ordered.slice().reverse().map(x=>{const linked=!!x.linkedPaymentId;return `<div class="item"><div class="top"><b>${x.type==='in'?'पैसा आया':'पैसा खर्च'} • ${money(x.amount)}</b><span class="small">${esc(x.date||'')}</span></div><div>${esc(x.type==='in'?(x.from||'नाम नहीं लिखा'):(x.note||'खर्च'))}${x.note&&x.type==='in'?' • '+esc(x.note):''}</div><div class="small">${linked?'ग्राहक भुगतान का सुरक्षित रिकॉर्ड — ग्राहक खाता डिलीट होने पर भी सुरक्षित रहेगा।':'एंट्री सेव है'}</div>${linked?'<button type="button" data-cash-toggle="'+esc(x.id)+'">भुगतान का विवरण देखें</button><div class="mutedbox" data-cash-details="'+esc(x.id)+'" hidden><b>भुगतान का पूरा विवरण</b><p>ग्राहक का नाम: '+esc(x.from||'नाम नहीं लिखा')+'</p><p>जमा तारीख: '+esc(x.date||'तारीख उपलब्ध नहीं')+'</p><p>जमा रकम: <b>'+money(x.amount)+'</b></p><p>नोट / भुगतान का माध्यम: '+esc(x.note||'नहीं लिखा')+'</p><p class="small">यह रिकॉर्ड ग्राहक खाता हटने पर भी कैशबुक में सुरक्षित रहेगा।</p></div>':'<button class="danger" data-cash-delete="'+esc(x.id)+'">यह एंट्री हटाएँ</button>'}</div>`}).join(''):'<p class="small">अभी कोई आमदनी या खर्च दर्ज नहीं है।</p>';
  $('cashHistory').querySelectorAll('[data-cash-toggle]').forEach(b=>b.onclick=()=>{const details=b.parentElement.querySelector('[data-cash-details]');if(!details)return;details.hidden=!details.hidden;b.textContent=details.hidden?'भुगतान का विवरण देखें':'विवरण बंद करें';});
  $('cashHistory').querySelectorAll('[data-cash-delete]').forEach(b=>b.onclick=async()=>{if(!confirm('क्या यह आमदनी / खर्च की एंट्री हटानी है?'))return;cashTransactions=cashTransactions.filter(x=>x.id!==b.dataset.cashDelete);await saveCashData();renderCash();});
+ renderPaymentHistory();
  renderDashboard();
 }
 async function saveCashData(){await setDoc(doc(db,'store','cashbook'),{openingBalance:cashOpeningBalance,transactions:cashTransactions,updatedAt:serverTimestamp()});}
@@ -1406,6 +1418,7 @@ document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{
 });
 $('cashMonth').value=todayISO().slice(0,7);$('cashInDate').value=$('cashOutDate').value=todayISO();
 $('cashMonth').onchange=renderCash;
+$('paymentHistoryToggle').onclick=()=>{const panel=$('paymentHistoryContent');panel.hidden=!panel.hidden;};
 $('saveCashOpening').onclick=async()=>{const v=$('cashOpening').value.trim();if(v===''||!Number.isFinite(Number(v))||Number(v)<0){alert('शुरुआती बैलेंस सही भरें।');return;}cashOpeningBalance=Number(v);try{await saveCashData();renderCash();alert('शुरुआती बैलेंस सेव हो गया।')}catch(e){alert('सेव नहीं हुआ: '+e.message)}};
 $('clearCashbookBtn').onclick=async()=>{
  if(!confirm('सावधान! कैशबुक की सभी आमदनी/खर्च एंट्री और शुरुआती बैलेंस स्थायी रूप से हट जाएंगे। ग्राहक खातों की पेमेंट सुरक्षित रहेगी। क्या आगे बढ़ें?'))return;
