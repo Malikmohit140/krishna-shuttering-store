@@ -328,7 +328,7 @@ function legacyPaymentKey(payment,legacyCustomerId,index){
 }
 async function mergeLegacyCustomerDataIntoService(){
  // पुराने collections को हटाए बिना उनके रिकॉर्ड मुख्य service खाते में कॉपी करें।
- const legacyToService=new Map();let customersAdded=0,entriesAdded=0,paymentsAdded=0;
+ const legacyToService=new Map(),legacyEntryCustomerMap=new Map();let customersAdded=0,entriesAdded=0,paymentsAdded=0;
  for(const old of customers){
   const oldPhone=normalizeCustomerPhone(old.phone);
   let target=serviceCustomers.find(c=>Array.isArray(c.legacyCustomerIds)&&c.legacyCustomerIds.includes(old.id));
@@ -345,7 +345,27 @@ async function mergeLegacyCustomerDataIntoService(){
   if(serviceEntries.some(e=>e.legacyEntryId===oldEntry.id))continue;
   let customerId=oldEntry.customerId?legacyToService.get(oldEntry.customerId):null;
   if(!customerId&&oldEntry.customerId){const oldCustomer=customers.find(c=>c.id===oldEntry.customerId);if(oldCustomer){const target=serviceCustomers.find(c=>Array.isArray(c.legacyCustomerIds)&&c.legacyCustomerIds.includes(oldCustomer.id));if(target)customerId=target.id;}}
-  if(!customerId){const name=String(oldEntry.customer||'पुराना ग्राहक').trim();let target=serviceCustomers.find(c=>String(c.name||'').trim().toLocaleLowerCase('hi')===name.toLocaleLowerCase('hi'));if(!target){const ref=await addDoc(collection(db,'serviceCustomers'),{name,phone:'',createdAt:oldEntry.createdAt||serverTimestamp(),legacyCustomerIds:oldEntry.customerId?[oldEntry.customerId]:[],migratedFrom:'entries'});target={id:ref.id,name,phone:'',legacyCustomerIds:oldEntry.customerId?[oldEntry.customerId]:[],payments:[]};serviceCustomers.push(target);customersAdded++;}customerId=target.id;if(oldEntry.customerId)legacyToService.set(oldEntry.customerId,customerId);}
+  if(!customerId){
+   const name=String(oldEntry.customer||'पुराना ग्राहक').trim()||'पुराना ग्राहक';
+   const nameKey=name.toLocaleLowerCase('hi');
+   const groupKey=oldEntry.customerId?`id:${oldEntry.customerId}`:`name:${nameKey}`;
+   let targetId=legacyEntryCustomerMap.get(groupKey);
+   let target=targetId?serviceCustomers.find(c=>c.id===targetId):null;
+   if(!target){
+    const matches=serviceCustomers.filter(c=>String(c.name||'').trim().toLocaleLowerCase('hi')===nameKey);
+    // समान नाम वाले कई खाते हों तो किसी मौजूदा खाते में रिकॉर्ड न जोड़ें;
+    // पुराने रिकॉर्ड के लिए अलग खाता बनाकर गलत ग्राहक से जुड़ने का जोखिम रोकें।
+    if(matches.length===1&&!oldEntry.customerId)target=matches[0];
+    if(!target){
+     const displayName=matches.length>1?`${name} (पुराना रिकॉर्ड)`:name;
+     const legacyIds=oldEntry.customerId?[oldEntry.customerId]:[];
+     const ref=await addDoc(collection(db,'serviceCustomers'),{name:displayName,phone:'',createdAt:oldEntry.createdAt||serverTimestamp(),legacyCustomerIds:legacyIds,migratedFrom:'entries'});
+     target={id:ref.id,name:displayName,phone:'',legacyCustomerIds:legacyIds,payments:[]};serviceCustomers.push(target);customersAdded++;
+    }
+    legacyEntryCustomerMap.set(groupKey,target.id);
+   }
+   customerId=target.id;if(oldEntry.customerId)legacyToService.set(oldEntry.customerId,customerId);
+  }
   const target=serviceCustomers.find(c=>c.id===customerId),itemName=String(oldEntry.material||'सामान');
   const returns=(Array.isArray(oldEntry.returns)?oldEntry.returns:[]).map((r,i)=>({id:r.id||`legacy-return-${oldEntry.id}-${i}`,itemName:String(r.itemName||itemName),qty:Number(r.qty)||0,date:String(r.date||oldEntry.outDate||''),note:String(r.note||'')}));
   const rateItem=rates.find(x=>String(x.name||'')===itemName);
