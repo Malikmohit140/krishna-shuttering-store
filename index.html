@@ -797,6 +797,7 @@ function renderCustomerService(){
     try{
       await saveCustomerPaymentWithCash('serviceCustomers',cid,payments,c.name,payment);
       c.payments=payments;
+      renderCash();
       if(c.shareToken){try{await setDoc(doc(db,'serviceShares',c.shareToken),serviceSharePayload(c));}catch(_){}}
       renderCustomerService();
       alert('भुगतान सेव हो गया।');
@@ -1426,7 +1427,7 @@ $('savePayment').onclick=async()=>{
  if(!Number.isFinite(amount)||amount<=0||!date||date>todayISO()){alert('सही जमा रकम और तारीख भरें।');return;}
  const payments=Array.isArray(customer.payments)?customer.payments:[];
  const payment={id:(crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random().toString(16).slice(2)),amount,date,note,createdAt:new Date().toISOString()};
- try{$('savePayment').disabled=true;await saveCustomerPaymentWithCash('customers',customer.id,[...payments,payment],customer.name,payment);customer.payments=[...payments,payment];$('paymentAmount').value='';$('paymentNote').value='';$('paymentMsg').textContent='भुगतान सेव हो गया।';renderCustomerControls();renderEntries();await refreshCustomerShare(customer.id);}
+ try{$('savePayment').disabled=true;await saveCustomerPaymentWithCash('customers',customer.id,[...payments,payment],customer.name,payment);customer.payments=[...payments,payment];$('paymentAmount').value='';$('paymentNote').value='';$('paymentMsg').textContent='भुगतान सेव हो गया।';renderCustomerControls();renderEntries();renderCash();await refreshCustomerShare(customer.id);}
  catch(e){$('paymentMsg').textContent='भुगतान सेव नहीं हुआ: '+e.message;}finally{$('savePayment').disabled=false;}
 };
 $('saveEntry').onclick=async()=>{
