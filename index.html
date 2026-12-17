@@ -745,14 +745,17 @@ function renderCustomerService(){
       btn.disabled=true;
       const legacyIds=Array.isArray(c.legacyCustomerIds)?c.legacyCustomerIds:[];
       const legacyEntries=entries.filter(x=>legacyIds.includes(x.customerId)||mine.some(m=>m.legacyEntryId===x.id));
-      for(const e of mine)await deleteDoc(doc(db,'serviceEntries',e.id));
-      for(const e of legacyEntries)await deleteDoc(doc(db,'entries',e.id));
-      for(const legacyId of legacyIds){const old=customers.find(x=>x.id===legacyId);if(old?.shareToken){try{await deleteDoc(doc(db,'customerShares',old.shareToken));}catch(_){}}await deleteDoc(doc(db,'customers',legacyId));}
-      if(c.shareToken)await deleteDoc(doc(db,'serviceShares',c.shareToken));
-      await deleteDoc(doc(db,'serviceCustomers',c.id));
-      serviceEntries=serviceEntries.filter(e=>e.customerId!==c.id);serviceCustomers=serviceCustomers.filter(x=>x.id!==c.id);
-      customers=customers.filter(x=>!legacyIds.includes(x.id));entries=entries.filter(x=>!legacyEntries.some(y=>y.id===x.id));
-      renderCustomerService();renderDashboard();alert('ग्राहक खाता और सामान एंट्री डिलीट हो गईं। उसके सभी भुगतान कैशबुक में नाम, तारीख और रकम सहित सुरक्षित रखे गए हैं।');
+      const legacyCustomers=legacyIds.map(id=>customers.find(x=>x.id===id)).filter(Boolean);
+      const paymentSources=[{name:c.name,payments:Array.isArray(c.payments)?c.payments:[]},...legacyCustomers.map(x=>({name:x.name,payments:Array.isArray(x.payments)?x.payments:[]}))];
+      const nextCash=[...cashTransactions];
+      for(const src of paymentSources)for(const pay of src.payments){if(!pay||!pay.id)continue;if(!nextCash.some(t=>t.linkedPaymentId===pay.id))nextCash.push({id:'payment-'+pay.id,linkedPaymentId:pay.id,type:'in',from:src.name||'ग्राहक (पुराना खाता)',amount:Number(pay.amount)||0,date:pay.date||todayISO(),note:pay.note||'ग्राहक खाते में जमा',createdAt:pay.createdAt||new Date().toISOString()});}
+      const deletes=[...mine.map(e=>doc(db,'serviceEntries',e.id)),...legacyEntries.map(e=>doc(db,'entries',e.id)),...legacyIds.map(id=>doc(db,'customers',id)),doc(db,'serviceCustomers',c.id)];
+      if(c.shareToken)deletes.push(doc(db,'serviceShares',c.shareToken));
+      for(const old of legacyCustomers)if(old.shareToken)deletes.push(doc(db,'customerShares',old.shareToken));
+      if(deletes.length+1>500)throw new Error('इस खाते में बहुत अधिक रिकॉर्ड हैं। सुरक्षित डिलीट के लिए सहायता की जरूरत होगी; कोई रिकॉर्ड नहीं हटाया गया।');
+      const batch=writeBatch(db);batch.set(doc(db,'store','cashbook'),{openingBalance:cashOpeningBalance,transactions:nextCash,updatedAt:serverTimestamp()});deletes.forEach(ref=>batch.delete(ref));await batch.commit();
+      cashTransactions=nextCash;serviceEntries=serviceEntries.filter(e=>e.customerId!==c.id);serviceCustomers=serviceCustomers.filter(x=>x.id!==c.id);customers=customers.filter(x=>!legacyIds.includes(x.id));entries=entries.filter(x=>!legacyEntries.some(y=>y.id===x.id));
+      renderCustomerService();renderCash();renderDashboard();alert('ग्राहक खाता और सामान एंट्री डिलीट हो गईं। सभी भुगतान कैशबुक में नाम, तारीख और रकम सहित सुरक्षित रखे गए हैं।');
     }
     catch(err){btn.disabled=false;alert('डिलीट पूरा नहीं हो पाया: '+err.message+'। कुछ पुराने रिकॉर्ड बाकी हो सकते हैं; कृपया खाता दोबारा जाँचें।');}
   });
@@ -927,7 +930,7 @@ async function restoreWriteInChunks(writes,chunkSize=20){
 }
 $('restoreBackupBtn').onclick=async()=>{
  const file=$('restoreBackupFile').files[0];if(!file){$('restoreMsg').textContent='पहले JSON बैकअप फाइल चुनें।';return;}
- if(!confirm('सुरक्षित Restore: बैकअप के रिकॉर्ड मौजूदा रिकॉर्ड में जोड़े / अपडेट किए जाएँगे। मौजूदा रिकॉर्ड डिलीट नहीं होंगे। आगे बढ़ें?'))return;
+ if(!confirm('सुरक्षित Restore: बैकअप के रिकॉर्ड केवल तभी जोड़े जाएँगे जब वे अभी मौजूद नहीं हैं। मौजूदा ग्राहक, पेमेंट, कैशबुक और स्टॉक रिकॉर्ड को पुराने बैकअप से overwrite नहीं किया जाएगा। आगे बढ़ें?'))return;
  try{
   const data=JSON.parse(await file.text());
   if(data.app!=='Krishna Shuttering Store'||data.backupVersion!==1||!Array.isArray(data.customers)||!Array.isArray(data.entries)||!Array.isArray(data.rates)||!Array.isArray(data.rules)||!data.cashbook||!data.inventory||!Array.isArray(data.cashbook.transactions)||!Array.isArray(data.inventory.items)||!Array.isArray(data.inventory.movements))throw new Error('यह इस ऐप का सही/पूरा बैकअप नहीं है।');
@@ -936,19 +939,19 @@ $('restoreBackupBtn').onclick=async()=>{
   if(allRecords.some(x=>!x||typeof x.id!=='string'||!x.id.trim()))throw new Error('बैकअप में किसी रिकॉर्ड की ID गायब है; कोई डेटा नहीं बदला गया।');
   if(data.rates.some(x=>!x||!String(x.name||'').trim()||!Number.isFinite(Number(x.rate)))||data.rules.some(x=>typeof x!=='string'))throw new Error('रेट या नियम की जानकारी सही नहीं है; कोई डेटा नहीं बदला गया।');
   if(data.cashbook.transactions.some(x=>!x||!x.id)||data.inventory.items.some(x=>!x||!x.id)||data.inventory.movements.some(x=>!x||!x.id))throw new Error('कैशबुक या स्टॉक में रिकॉर्ड ID गायब है; कोई डेटा नहीं बदला गया।');
-  $('restoreBackupBtn').disabled=true;$('restoreMsg').textContent='बैकअप जाँचा गया। रिकॉर्ड सुरक्षित तरीके से सेव हो रहे हैं…';
+  $('restoreBackupBtn').disabled=true;$('restoreMsg').textContent='बैकअप जाँचा गया। मौजूदा रिकॉर्ड सुरक्षित रखते हुए केवल अनुपस्थित रिकॉर्ड जोड़े जा रहे हैं…';
   const writes=[];
-  for(const c of data.customers){const {id,...v}=c;writes.push(()=>setDoc(doc(db,'customers',id),v));}
-  for(const e of data.entries){const {id,...v}=e;writes.push(()=>setDoc(doc(db,'entries',id),v));}
-  for(const c of (data.serviceCustomers||[])){const {id,...v}=c;writes.push(()=>setDoc(doc(db,'serviceCustomers',id),v));}
-  for(const e of (data.serviceEntries||[])){const {id,...v}=e;writes.push(()=>setDoc(doc(db,'serviceEntries',id),v));}
-  writes.push(()=>setDoc(doc(db,'store','rates'),{items:data.rates,updatedAt:serverTimestamp()}));
-  writes.push(()=>setDoc(doc(db,'store','rules'),{items:data.rules,penalty:data.penalty||'',updatedAt:serverTimestamp()}));
-  writes.push(()=>setDoc(doc(db,'store','cashbook'),{openingBalance:Number(data.cashbook.openingBalance)||0,transactions:data.cashbook.transactions,updatedAt:serverTimestamp()}));
-  writes.push(()=>setDoc(doc(db,'store','inventory'),{items:data.inventory.items,movements:data.inventory.movements,updatedAt:serverTimestamp()}));
-  await restoreWriteInChunks(writes,20);
-  $('restoreMsg').textContent='Restore पूरा हुआ। बैकअप के रिकॉर्ड जोड़े / अपडेट किए गए हैं; पुराने अतिरिक्त रिकॉर्ड सुरक्षित हैं। डेटा दोबारा लोड हो रहा है…';await loadOwner();alert('बैकअप सुरक्षित तरीके से Restore हो गया। मौजूदा रिकॉर्ड डिलीट नहीं किए गए।');
- }catch(e){$('restoreMsg').textContent='Restore पूरा नहीं हो पाया: '+e.message+' कोई पुराना रिकॉर्ड जानबूझकर डिलीट नहीं किया गया। यदि नेटवर्क बीच में रुका हो तो डेटा जाँचकर फिर प्रयास करें।'}finally{$('restoreBackupBtn').disabled=false;}
+  async function addIfMissing(coll,record){const {id,...v}=record;const ref=doc(db,coll,id);const snap=await getDoc(ref);if(!snap.exists())writes.push(()=>setDoc(ref,v));}
+  async function mergeCustomer(coll,record){const {id,...backup}=record;const ref=doc(db,coll,id);const snap=await getDoc(ref);if(!snap.exists()){writes.push(()=>setDoc(ref,backup));return;}const current=snap.data(),currentPays=Array.isArray(current.payments)?current.payments:[],backupPays=Array.isArray(backup.payments)?backup.payments:[],seen=new Set(currentPays.map(x=>String(x.id||''))),merged=[...currentPays,...backupPays.filter(x=>x&&x.id&&!seen.has(String(x.id)))];if(merged.length!==currentPays.length)writes.push(()=>updateDoc(ref,{payments:merged,backupPaymentsMergedAt:serverTimestamp()}));}
+  for(const c of data.customers)await mergeCustomer('customers',c);for(const e of data.entries)await addIfMissing('entries',e);for(const c of (data.serviceCustomers||[]))await mergeCustomer('serviceCustomers',c);for(const e of (data.serviceEntries||[]))await addIfMissing('serviceEntries',e);
+  const [cashSnap,stockSnap]=await Promise.all([getDoc(doc(db,'store','cashbook')),getDoc(doc(db,'store','inventory'))]);
+  const currentCash=cashSnap.exists()?cashSnap.data():{},currentTx=Array.isArray(currentCash.transactions)?currentCash.transactions:[],txIds=new Set(currentTx.map(x=>String(x.id))),mergedTx=[...currentTx,...data.cashbook.transactions.filter(x=>!txIds.has(String(x.id)))];
+  if(!cashSnap.exists()||mergedTx.length!==currentTx.length)writes.push(()=>setDoc(doc(db,'store','cashbook'),{openingBalance:cashSnap.exists()?(Number(currentCash.openingBalance)||0):(Number(data.cashbook.openingBalance)||0),transactions:mergedTx,updatedAt:serverTimestamp()}));
+  const currentStock=stockSnap.exists()?stockSnap.data():{},currentItems=Array.isArray(currentStock.items)?currentStock.items:[],currentMoves=Array.isArray(currentStock.movements)?currentStock.movements:[],itemIds=new Set(currentItems.map(x=>String(x.id))),moveIds=new Set(currentMoves.map(x=>String(x.id))),mergedItems=[...currentItems,...data.inventory.items.filter(x=>!itemIds.has(String(x.id)))],mergedMoves=[...currentMoves,...data.inventory.movements.filter(x=>!moveIds.has(String(x.id)))];
+  if(!stockSnap.exists()||mergedItems.length!==currentItems.length||mergedMoves.length!==currentMoves.length)writes.push(()=>setDoc(doc(db,'store','inventory'),{items:mergedItems,movements:mergedMoves,updatedAt:serverTimestamp()}));
+  const [ratesSnap,rulesSnap]=await Promise.all([getDoc(doc(db,'store','rates')),getDoc(doc(db,'store','rules'))]);if(!ratesSnap.exists())writes.push(()=>setDoc(doc(db,'store','rates'),{items:data.rates,updatedAt:serverTimestamp()}));if(!rulesSnap.exists())writes.push(()=>setDoc(doc(db,'store','rules'),{items:data.rules,penalty:data.penalty||'',updatedAt:serverTimestamp()}));
+  await restoreWriteInChunks(writes,20);$('restoreMsg').textContent=`Restore पूरा हुआ। ${writes.length} सुरक्षित जोड़/अपडेट किए गए; मौजूदा रिकॉर्ड overwrite या delete नहीं किए गए। डेटा दोबारा लोड हो रहा है…`;await loadOwner();alert('सुरक्षित Restore पूरा हुआ। मौजूदा ग्राहक, पेमेंट, कैशबुक और स्टॉक रिकॉर्ड पुराने बैकअप से overwrite नहीं किए गए।');
+ }catch(e){$('restoreMsg').textContent='Restore पूरा नहीं हो पाया: '+e.message+'। मौजूदा रिकॉर्ड overwrite या जानबूझकर delete नहीं किए गए। नेटवर्क समस्या हो तो पहले डेटा जाँचें।'}finally{$('restoreBackupBtn').disabled=false;}
 };
 $('inventoryReconcileBtn').onclick=()=>{
  const byMaterial={};inventoryItems.forEach(i=>{const k=String(i.name||'सामान');if(!byMaterial[k])byMaterial[k]={label:k,store:0,withCustomers:0};byMaterial[k].store+=Number(i.qty)||0;});
