@@ -191,7 +191,7 @@ main{max-width:900px;padding:14px}
 <section id="page-rulesEdit" class="panel hide"><h2>दुकान के नियम बदलें</h2><p class="small">हर नियम अलग लाइन में लिखें। सेव करने पर ग्राहक पेज पर भी अपडेट होगा।</p><label>नियम (एक लाइन में एक नियम)</label><textarea id="rulesText" rows="14"></textarea><label>जुर्माने / अतिरिक्त सूचना</label><input id="penaltyText"><button class="primary" id="saveRulesBtn">नियम सेव करें</button><p id="rulesMsg" class="small"></p></section>
 <section id="page-cash" class="panel hide">
 <h2>दुकान की आमदनी और खर्च का हिसाब</h2>
-<p class="small">ग्राहक के किराये वाले खाते से अलग, दुकान में वास्तव में आया और खर्च हुआ पैसा यहाँ लिखें। ग्राहक से मिली रकम यहाँ भी दर्ज करें, तभी नकदी का कुल हिसाब बनेगा।</p>
+<p class="small">यहाँ दुकान की अन्य आमदनी और खर्च दर्ज करें। ग्राहक खाते में दर्ज की गई पेमेंट अपने-आप कैशबुक में जुड़ती है—उसे यहाँ दोबारा दर्ज न करें, वरना रकम दो बार गिनी जाएगी।</p>
 <div class="mutedbox"><label>शुरुआत में पहले से मौजूद नकद / बैंक बैलेंस (₹)</label><div class="row"><input id="cashOpening" type="number" min="0" step="0.01" placeholder="जैसे 10000"><button class="primary" id="saveCashOpening">शुरुआती बैलेंस सेव करें</button></div><p class="small">यह रकम केवल एक बार की शुरुआती रकम है। बाद में इसे बदलने पर कुल उपलब्ध बैलेंस बदल जाएगा।</p></div>
 <div class="rent-stats" style="grid-template-columns:repeat(2,1fr)"><div class="rent-stat"><span class="small">अब तक कुल पैसा आया</span><b id="cashTotalIn">₹0</b></div><div class="rent-stat"><span class="small">अब तक कुल खर्च</span><b id="cashTotalOut">₹0</b></div><div class="rent-stat"><span class="small">अभी उपलब्ध बैलेंस</span><b id="cashBalance">₹0</b></div><div class="rent-stat"><span class="small">इस महीने आया / खर्च</span><b id="cashMonthSummary">₹0 / ₹0</b></div></div>
 <div class="mutedbox"><h3 style="margin-top:0">पैसा आया</h3><div class="row"><div><label>किससे पैसा आया? (ग्राहक / अन्य)</label><input id="cashInFrom" placeholder="ग्राहक का नाम"></div><div><label>रकम (₹)</label><input id="cashInAmount" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="रकम"></div></div><div class="row"><div><label>तारीख</label><input id="cashInDate" type="date"></div><div><label>नोट (वैकल्पिक)</label><input id="cashInNote" placeholder="नकद / UPI / किस बात के पैसे"></div></div><button class="primary" id="saveCashIn">आमदनी सेव करें</button></div>
@@ -963,11 +963,37 @@ function cashTotals(list){const incoming=list.filter(x=>x.type==='in').reduce((a
 function renderPaymentHistory(){
  const box=$('paymentHistoryNames');
  if(!box)return;
- const linked=cashTransactions.filter(x=>x.type==='in'&&x.linkedPaymentId);
+ // Payment History को ग्राहक खातों के भुगतान रिकॉर्ड से बनाएं, न कि केवल
+ // कैशबुक से। इसलिए कैशबुक साफ होने पर भी ग्राहक की पुरानी पेमेंट दिखती रहेगी।
  const groups=new Map();
- linked.forEach(x=>{const name=String(x.from||'नाम नहीं लिखा').trim()||'नाम नहीं लिखा';const key=name.toLocaleLowerCase('hi');if(!groups.has(key))groups.set(key,{name,items:[]});groups.get(key).items.push(x);});
+ const addPayment=(name,payment,source)=>{
+  if(!payment||!payment.id)return;
+  const cleanName=String(name||'नाम नहीं लिखा').trim()||'नाम नहीं लिखा';
+  const key=cleanName.toLocaleLowerCase('hi');
+  if(!groups.has(key))groups.set(key,{name:cleanName,items:[],seen:new Set()});
+  const group=groups.get(key),pid=String(payment.id);
+  if(group.seen.has(pid))return;
+  group.seen.add(pid);
+  group.items.push({id:pid,amount:Number(payment.amount)||0,date:String(payment.date||''),note:String(payment.note||''),createdAt:payment.createdAt||'',source});
+ };
+ serviceCustomers.forEach(c=>(Array.isArray(c.payments)?c.payments:[]).forEach(p=>addPayment(c.name,p,'service')));
+ // Legacy accounts that have not yet been migrated remain visible too.
+ customers.forEach(c=>{
+  const alreadyMigrated=serviceCustomers.some(sc=>Array.isArray(sc.legacyCustomerIds)&&sc.legacyCustomerIds.includes(c.id));
+  if(!alreadyMigrated)(Array.isArray(c.payments)?c.payments:[]).forEach(p=>addPayment(c.name,p,'legacy'));
+ });
+ // Include cashbook-linked records only when the source payment is not in a
+ // customer document (e.g. account was permanently deleted).
+ cashTransactions.filter(x=>x.type==='in'&&x.linkedPaymentId).forEach(x=>{
+  const exists=[...groups.values()].some(g=>g.seen.has(String(x.linkedPaymentId)));
+  if(!exists)addPayment(x.from,{id:x.linkedPaymentId,amount:x.amount,date:x.date,note:x.note,createdAt:x.createdAt},'cashbook');
+ });
  const list=[...groups.values()].sort((a,b)=>a.name.localeCompare(b.name,'hi'));
- box.innerHTML=list.length?list.map((g,i)=>{const total=g.items.reduce((sum,x)=>sum+(Number(x.amount)||0),0);return `<div class="item"><button type="button" data-payment-name="${i}" style="width:100%;text-align:left"><b>${esc(g.name)}</b> <span style="float:right">${money(total)} • ${g.items.length} पेमेंट</span></button><div data-payment-person="${i}" hidden style="margin-top:10px">${g.items.slice().sort((a,b)=>(b.date||'').localeCompare(a.date||'')).map((x,j)=>`<div class="mutedbox"><div class="top"><b>${money(x.amount)}</b><span class="small">${esc(x.date||'')}</span></div><div class="small">${esc(x.note||'भुगतान का नोट नहीं')}</div><button type="button" data-payment-detail="${i}-${j}">भुगतान का पूरा विवरण देखें</button><div data-payment-detail-box="${i}-${j}" hidden class="mutedbox"><b>भुगतान का पूरा विवरण</b><p>ग्राहक का नाम: ${esc(x.from||'नाम नहीं लिखा')}</p><p>जमा तारीख: ${esc(x.date||'तारीख उपलब्ध नहीं')}</p><p>जमा रकम: <b>${money(x.amount)}</b></p><p>नोट / भुगतान का माध्यम: ${esc(x.note||'नहीं लिखा')}</p><p class="small">यह रिकॉर्ड ग्राहक खाते से अलग कैशबुक में सुरक्षित है।</p></div></div>`).join('')}</div></div>`}).join(''):'<p class="small">अभी ग्राहक भुगतान की कोई हिस्ट्री उपलब्ध नहीं है।</p>';
+ box.innerHTML=list.length?list.map((g,i)=>{
+  g.items.sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))||String(b.createdAt||'').localeCompare(String(a.createdAt||'')));
+  const total=g.items.reduce((sum,x)=>sum+x.amount,0);
+  return `<div class="item"><button type="button" data-payment-name="${i}" style="width:100%;text-align:left"><b>${esc(g.name)}</b> <span style="float:right">${money(total)} • ${g.items.length} पेमेंट</span></button><div data-payment-person="${i}" hidden style="margin-top:10px">${g.items.map((x,j)=>`<div class="mutedbox"><div class="top"><b>${money(x.amount)}</b><span class="small">${esc(x.date||'तारीख उपलब्ध नहीं')}</span></div><div class="small">${esc(x.note||'भुगतान का नोट नहीं')}</div><button type="button" data-payment-detail="${i}-${j}">भुगतान का पूरा विवरण देखें</button><div data-payment-detail-box="${i}-${j}" hidden class="mutedbox"><b>भुगतान का पूरा विवरण</b><p>ग्राहक का नाम: ${esc(g.name)}</p><p>जमा तारीख: ${esc(x.date||'तारीख उपलब्ध नहीं')}</p><p>जमा रकम: <b>${money(x.amount)}</b></p><p>नोट / भुगतान का माध्यम: ${esc(x.note||'नहीं लिखा')}</p><p class="small">यह विवरण ग्राहक खाते के भुगतान रिकॉर्ड से लिया गया है। कैशबुक साफ करने पर भी यह ग्राहक हिस्ट्री सुरक्षित रहती है।</p></div></div>`).join('')}</div></div>`;
+ }).join(''):'<p class="small">अभी ग्राहक भुगतान की कोई हिस्ट्री उपलब्ध नहीं है।</p>';
  box.querySelectorAll('[data-payment-name]').forEach(b=>b.onclick=()=>{const panel=box.querySelector('[data-payment-person="'+b.dataset.paymentName+'"]');if(panel)panel.hidden=!panel.hidden;});
  box.querySelectorAll('[data-payment-detail]').forEach(b=>b.onclick=()=>{const panel=box.querySelector('[data-payment-detail-box="'+b.dataset.paymentDetail+'"]');if(panel)panel.hidden=!panel.hidden;b.textContent=panel&&panel.hidden?'भुगतान का पूरा विवरण देखें':'विवरण बंद करें';});
 }
