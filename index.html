@@ -71,6 +71,9 @@ main{max-width:900px;padding:14px}
 /* पुराने खाते: सक्रिय ग्राहक सूची के नीचे अलग, साफ सेक्शन */
 .old-accounts-panel{margin:20px 0 6px;padding:14px;border:2px solid #d6c69a;border-radius:14px;background:linear-gradient(180deg,#fffdf7,#f8f5eb)}
 .old-accounts-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px}
+.old-accounts-toggle{width:100%;display:flex;justify-content:space-between;align-items:center;margin:0;padding:14px 15px;background:#f3ead4;color:#624d25;border:1px solid #d6c69a;font-size:16px;text-align:left}
+.old-accounts-content{padding-top:10px}
+.old-accounts-content input{margin-bottom:8px}
 .old-accounts-heading h3{margin:0;color:#624d25;font-size:17px}
 .old-account-row{display:flex;flex-direction:column;gap:9px;padding:11px;margin:10px 0 0;border:1px solid #e3d8bc;border-radius:11px;background:#fff}
 .old-account-info{display:flex;flex-direction:column;gap:4px;min-width:0}
@@ -306,6 +309,7 @@ const initialRates=[
 const initialRules=["हर महीने की पहली तारीख को पिछला भुगतान करना पड़ेगा।","माल टूटने या गुम हो जाने पर सारी कीमत किराये सहित देनी पड़ेगी।","सामान सुबह 8 बजे से पहले और शाम 5 बजे के बाद वापसी नहीं लिया जाएगा।","सामान लेने वाले को चाहिए कि अपने मजदूर साथ लाए और जहाँ से सामान उठाया है उसी जगह सामान रखवाएँ।","सामान लेना हो या जमा करवाना हो, पर्ची साथ लाएँ और इसमें दर्ज करवाएँ।","सामान लेने वाले को चाहिए कि रिक्शा या रेहड़ी तथा मजदूर के भरोसे सामान न भेजे; खुद आएँ या सामान की रसीद लें।","सामान का किराया तय कर लेने के बाद दूसरे के रेट के हम जिम्मेवार नहीं होंगे।","फट्टों में कील मत गाड़ें। प्लेटों व गाटर में वेल्डिंग व सुराख न करें।","माल किसी भी समय आए या जाए, किराया सारे दिन का लगेगा।","लोडिंग व अनलोडिंग सामान लेने वाले की होगी।","लेन-देन के बाद रिकार्ड नष्ट हो जाता है।","किराया एडवांस जमा करवाना होगा।"];
 let rates=initialRates,rules=initialRules,penalty="नियम न मानने पर ₹11,000 जुर्माना" ,entries=[],customers=[],selectedCustomerId="",cashTransactions=[],cashOpeningBalance=0,inventoryItems=[],inventoryMovements=[];
 let serviceCustomers=[],serviceEntries=[];
+let archivedAccountsOpen=false;
 function groupedHTML(){return [...new Set(rates.map(x=>x.group||"अन्य"))].map(g=>`<h3>${esc(g)}</h3>`+rates.filter(x=>(x.group||"अन्य")===g).map(x=>`<div class="item"><div class="top"><strong>${esc(x.name)}</strong><span class="price">₹${esc(x.rate)}</span></div><div class="small">${esc(x.unit||"")}</div></div>`).join("")).join("")}
 function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function renderPublic(){ $('publicRates').innerHTML=groupedHTML();$('publicRules').innerHTML=rules.map((r,i)=>`<div class="rule"><b>${i+1}.</b> ${esc(r)}</div>`).join("")+`<p><b>${esc(penalty)}</b></p>`; }
@@ -671,10 +675,22 @@ function renderCustomerService(){
       ${cards||'<p class="small">इस ग्राहक की अभी कोई सामान एंट्री नहीं है।</p>'}
     </div>`;
   }).join(''):'<div class="mutedbox small">'+(activeCustomers.length?'इस खोज से कोई ग्राहक नहीं मिला।':'अभी कोई सक्रिय ग्राहक नहीं है। नया ग्राहक जोड़ें या पुराने खाते नीचे देखें।')+'</div>';
-  const archived=serviceCustomers.filter(c=>c.archived&&(!term||String(c.name||'').toLocaleLowerCase('hi').includes(term)||String(c.phone||'').includes(term)));
-  if(archived.length){
-    $('serviceCustomerList').innerHTML += '<section class="old-accounts-panel"><div class="old-accounts-heading"><h3>पुराने खाते</h3><span class="pill">'+archived.length+' खाते</span></div><p class="small">यहाँ पुराने ग्राहक अलग सुरक्षित रहेंगे। जरूरत पड़ने पर वापस सक्रिय करें। स्थायी डिलीट केवल तभी होगा जब पूरा पैसा मिल चुका हो और सारा सामान वापस आ गया हो।</p>'+archived.map(c=>{const z=serviceCustomerSummary(c);return `<div class="old-account-row"><div class="old-account-info"><b>${esc(c.name)}</b><span class="small">${esc(c.phone||'मोबाइल नहीं')} • बकाया ${serviceMoney(z.due)} • बाकी सामान ${z.pendingItems}</span><span class="small ${z.isClear?'success':'error'}">${z.isClear?'हिसाब क्लियर':'अभी हिसाब बाकी है'}</span></div><div class="old-account-actions"><button data-sc-restore="${esc(c.id)}">वापस सक्रिय करें</button><button class="danger" data-sc-delete="${esc(c.id)}">स्थायी डिलीट</button></div></div>`}).join('')+'</section>';
-  }
+  const archived=serviceCustomers.filter(c=>c.archived);
+  $('serviceCustomerList').innerHTML += `<section class="old-accounts-panel">
+    <button type="button" class="old-accounts-toggle" id="toggleOldAccounts" aria-expanded="${archivedAccountsOpen?'true':'false'}">
+      <span>पुराने खाते (${archived.length})</span><span>${archivedAccountsOpen?'▲ बंद करें':'▼ खोलें'}</span>
+    </button>
+    ${archivedAccountsOpen?`<div class="old-accounts-content">
+      <p class="small">पुराने खाते यहाँ सुरक्षित हैं। नाम या मोबाइल नंबर से खोजें। जरूरत पर वापस सक्रिय करें। स्थायी डिलीट केवल हिसाब क्लियर होने पर होगा।</p>
+      <label for="archivedAccountSearch">पुराना खाता खोजें</label>
+      <input id="archivedAccountSearch" type="search" placeholder="नाम या मोबाइल नंबर लिखें..." autocomplete="off">
+      <div id="archivedAccountRows">${archived.map(c=>{const z=serviceCustomerSummary(c);return `<div class="old-account-row" data-old-account-search="${esc((c.name||'')+' '+(c.phone||'')) .toLocaleLowerCase('hi')}"><div class="old-account-info"><b>${esc(c.name)}</b><span class="small">${esc(c.phone||'मोबाइल नहीं')} • बकाया ${serviceMoney(z.due)} • बाकी सामान ${z.pendingItems}</span><span class="small ${z.isClear?'success':'error'}">${z.isClear?'हिसाब क्लियर':'अभी हिसाब बाकी है'}</span></div><div class="old-account-actions"><button data-sc-restore="${esc(c.id)}">वापस सक्रिय करें</button><button class="danger" data-sc-delete="${esc(c.id)}">स्थायी डिलीट</button></div></div>`}).join('')||'<p class="small">अभी कोई पुराना खाता नहीं है।</p>'}</div>
+    </div>`:''}
+  </section>`;
+  const oldToggle=$('toggleOldAccounts');
+  if(oldToggle)oldToggle.onclick=()=>{archivedAccountsOpen=!archivedAccountsOpen;renderCustomerService();};
+  const oldSearch=$('archivedAccountSearch');
+  if(oldSearch)oldSearch.oninput=()=>{const q=oldSearch.value.trim().toLocaleLowerCase('hi');$('archivedAccountRows').querySelectorAll('[data-old-account-search]').forEach(row=>{row.style.display=row.dataset.oldAccountSearch.includes(q)?'':'none';});};
 
   // ग्राहक का नाम/मोबाइल बदलें — पुरानी एंट्री और भुगतान सुरक्षित रहेंगे।
   $('serviceCustomerList').querySelectorAll('[data-sc-edit]').forEach(btn=>btn.onclick=async()=>{
