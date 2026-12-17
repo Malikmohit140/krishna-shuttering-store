@@ -958,9 +958,38 @@ $('inventoryReconcileBtn').onclick=()=>{
  serviceEntries.forEach(e=>{const z=serviceEntryCalc(e),k=e.itemName||'सामान';if(!byMaterial[k])byMaterial[k]={label:k,store:0,withCustomers:0};byMaterial[k].withCustomers+=z.remaining;});
  const rows=Object.values(byMaterial);$('inventoryReconcileView').innerHTML=rows.length?'<div class="gridline"><table><tr><th>सामान</th><th>दुकान में</th><th>ग्राहकों के पास</th><th>कुल हिसाब</th></tr>'+rows.map(x=>`<tr><td>${esc(x.label)}</td><td>${x.store}</td><td>${x.withCustomers}</td><td><b>${x.store+x.withCustomers}</b></td></tr>`).join('')+'</table></div><p class="small">यह मिलान ऐप में दर्ज मात्रा पर आधारित है। असली भौतिक गिनती से अंतर हो तो अलग से स्टॉक घटाएँ/बढ़ाएँ।</p>':'<p class="small">मिलान के लिए स्टॉक या किराया रिकॉर्ड नहीं मिला।</p>';
 };
-function selectedCustomerFigures(){const c=customers.find(x=>x.id===selectedCustomerId);if(!c)return null;const mine=entries.filter(e=>e.customerId===c.id),rent=mine.reduce((a,e)=>a+rentSummary(e).rent,0),paid=(c.payments||[]).reduce((a,p)=>a+(Number(p.amount)||0),0),qty=mine.reduce((a,e)=>a+rentSummary(e).outstanding,0);return {c,mine,rent,paid,due:Math.max(0,rent-paid),qty};}
-function sendCustomerWhatsApp(reminder){const x=selectedCustomerFigures();if(!x){alert('पहले ग्राहक चुनें।');return;}if(!x.c.phone){alert('इस ग्राहक का मोबाइल नंबर दर्ज नहीं है। ग्राहक की जानकारी में मोबाइल नंबर जोड़ें।');return;}const detail=x.mine.map(e=>`${e.material||'सामान'}: भेजा ${Number(e.qty)||0}, बाकी ${rentSummary(e).outstanding}`).join('\n');const receipt=`कृष्णा शटरिंग स्टोर\nग्राहक: ${x.c.name}\n${detail}\nकुल किराया: ${money(x.rent)}\nजमा भुगतान: ${money(x.paid)}\nबकाया रकम: ${money(x.due)}\nबाकी सामान: ${x.qty} नग\nतारीख: ${todayISO()}\n\nमोहित मलिक: 7404388516\nदुकान: 7419188516`;const message=reminder?`नमस्ते ${x.c.name} जी, कृष्णा शटरिंग स्टोर के हिसाब के अनुसार आपका बकाया ${money(x.due)} है और ${x.qty} नग सामान वापस आना बाकी है। कृपया भुगतान/वापसी की जानकारी दें।\n\n${receipt}`:receipt;window.open('https://wa.me/91'+String(x.c.phone).replace(/\\D/g,'')+'?text='+encodeURIComponent(message),'_blank');}
-$('customerReceiptBtn').onclick=()=>sendCustomerWhatsApp(false);$('customerReminderBtn').onclick=()=>sendCustomerWhatsApp(true);
+function selectedCustomerFigures(){
+ const c=serviceCustomers.find(x=>x.id===selectedCustomerId);
+ if(!c)return null;
+ const sum=serviceCustomerSummary(c);
+ return {c,mine:sum.logs,rent:sum.totalRent,paid:sum.paid,due:sum.due,qty:sum.pendingItems,payments:sum.payments};
+}
+function sendCustomerWhatsApp(reminder){
+ const x=selectedCustomerFigures();
+ if(!x){alert('पहले ग्राहक चुनें।');return;}
+ let phone=String(x.c.phone||'').replace(/\D/g,'');
+ if(!phone){alert('इस ग्राहक का मोबाइल नंबर दर्ज नहीं है। ग्राहक की जानकारी में मोबाइल नंबर जोड़ें।');return;}
+ if(phone.length===10)phone='91'+phone;
+ else if(phone.length===11&&phone.startsWith('0'))phone='91'+phone.slice(1);
+ else if(!(phone.length===12&&phone.startsWith('91'))){alert('ग्राहक का मोबाइल नंबर सही 10 अंकों में दर्ज करें।');return;}
+ const showDate=value=>{if(!value)return 'तारीख उपलब्ध नहीं';const p=String(value).split('-');return p.length===3?`${p[2]}/${p[1]}/${p[0]}`:String(value);};
+ const lines=[];
+ x.mine.slice().sort((a,b)=>String(a.outDate||'').localeCompare(String(b.outDate||''))).forEach(e=>{
+  const calc=serviceEntryCalc(e);
+  lines.push(`${showDate(e.outDate)} | ${e.itemName||'सामान'} | भेजा ${Number(e.outQty)||0} नग | वापस ${calc.returned} नग | बाकी ${calc.remaining} नग | किराया ${serviceMoney(calc.totalRent)}`);
+  (e.returns||[]).slice().sort((a,b)=>String(a.date||'').localeCompare(String(b.date||''))).forEach(r=>lines.push(`  वापसी ${showDate(r.date)}: ${Number(r.qty)||0} नग${r.note?' — '+r.note:''}`));
+ });
+ const paymentLines=x.payments.slice().sort((a,b)=>String(a.date||'').localeCompare(String(b.date||''))).map(p=>`${showDate(p.date)}: ${serviceMoney(p.amount)} जमा${p.note?' ('+p.note+')':''}`);
+ const pendingByItem={};
+ x.mine.forEach(e=>{const n=serviceEntryCalc(e).remaining;if(n>0){const key=String(e.itemName||'सामान');pendingByItem[key]=(pendingByItem[key]||0)+n;}});
+ const pendingText=Object.entries(pendingByItem).map(([name,qty])=>`${name}: ${qty} नग`).join('\n')||'कोई सामान बाकी नहीं';
+ const receipt=`*कृष्णा शटरिंग स्टोर*\nग्राहक: ${x.c.name||''}\nतारीख: ${showDate(todayISO())}\n\n*सामान भेजने/वापसी का विवरण:*\n${lines.join('\n')||'अभी कोई सामान एंट्री नहीं है।'}\n\n*जमा भुगतान:*\n${paymentLines.join('\n')||'अभी कोई भुगतान दर्ज नहीं है।'}\n\nकुल किराया: ${serviceMoney(x.rent)}\nजमा भुगतान: ${serviceMoney(x.paid)}\n*बकाया रकम: ${serviceMoney(x.due)}*\n*बाकी सामान:*\n${pendingText}\n\nमोहित मलिक: 7404388516\nदुकान: 7419188516`;
+ const message=reminder?`नमस्ते ${x.c.name||''} जी, कृष्णा शटरिंग स्टोर के हिसाब के अनुसार आपका बकाया ${serviceMoney(x.due)} है और ${x.qty} नग सामान वापस आना बाकी है। कृपया भुगतान/वापसी की जानकारी दें।\n\n${receipt}`:receipt;
+ const opened=window.open('https://wa.me/'+phone+'?text='+encodeURIComponent(message),'_blank');
+ if(!opened)alert('WhatsApp नहीं खुला। ब्राउज़र में पॉप-अप की अनुमति दें या लिंक दोबारा दबाएँ।');
+}
+$('customerReceiptBtn').onclick=()=>sendCustomerWhatsApp(false);
+$('customerReminderBtn').onclick=()=>sendCustomerWhatsApp(true);
 
 function cashTotals(list){const incoming=list.filter(x=>x.type==='in').reduce((a,x)=>a+(Number(x.amount)||0),0),outgoing=list.filter(x=>x.type==='out').reduce((a,x)=>a+(Number(x.amount)||0),0);return {incoming,outgoing};}
 function renderPaymentHistory(){
