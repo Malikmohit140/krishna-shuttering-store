@@ -544,7 +544,7 @@ function serviceWhatsAppLink(c,token){
   const pendingLines=Object.entries(pendingByItem).map(([name,qty])=>`${name}: ${qty} नग बाकी`);
   msg+='\n*अभी बाकी सामान:*\n'+(pendingLines.length?pendingLines.join('\n'):'कोई सामान बाकी नहीं है')+'\n\n';
   msg+=`पूरा डिटेल देखने के लिए लिंक खोलें:\n${url}\n\n`;
-  msg+=`धन्यवाद\nकृष्णा शटरिंग स्टोर\nमोहित मलिक: 7404388516`;
+  msg+=`धन्यवाद\nकृष्णा शटरिंग स्टोर\nमोहित मलिक: 7404388516\nदुकान: 7419188516`;
   return 'https://wa.me/91'+phone+'?text='+encodeURIComponent(msg);
 }
 function renderCustomerService(){
