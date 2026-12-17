@@ -221,7 +221,7 @@ main{max-width:900px;padding:14px}
 <p class="small">यहाँ से आपकी दुकान का पूरा डेटा फोन में डाउनलोड होगा। बैकअप फाइल सुरक्षित रखें। इसमें ग्राहक खाते और निजी लेन-देन भी शामिल हैं।</p>
 <div class="mutedbox"><h3 style="margin-top:0">पूरा डेटा बैकअप</h3><p>ग्राहक, किराया एंट्री, भुगतान, आमदनी-खर्च, स्टॉक, स्टॉक इतिहास, रेट और नियम एक JSON बैकअप फाइल में सेव होंगे।</p><button class="primary" id="downloadBackupBtn">पूरा बैकअप डाउनलोड करें</button><p id="backupMsg" class="small"></p></div>
 <div class="mutedbox"><h3 style="margin-top:0">महीने की पूरी रिपोर्ट</h3><label>रिपोर्ट का महीना</label><input id="fullReportMonth" type="month"><button class="primary" id="makeMonthlyReportBtn">महीने की रिपोर्ट बनाएँ</button><div id="monthlyReportView"></div><button id="downloadMonthlyReportBtn" class="hide">रिपोर्ट डाउनलोड करें</button></div>
-<div class="mutedbox"><h3 style="margin-top:0">पुराने बैकअप से डेटा वापस लाएँ</h3><p class="small">केवल इसी ऐप की JSON बैकअप फाइल चुनें। Restore करने पर मौजूदा ग्राहक, एंट्री, भुगतान, कैशबुक और स्टॉक रिकॉर्ड बैकअप वाले डेटा से बदलेंगे। पहले मौजूदा डेटा का बैकअप जरूर डाउनलोड करें।</p><input id="restoreBackupFile" type="file" accept=".json,application/json"><button class="danger" id="restoreBackupBtn">बैकअप से डेटा Restore करें</button><p id="restoreMsg" class="small"></p></div>
+<div class="mutedbox"><h3 style="margin-top:0">पुराने बैकअप से डेटा वापस लाएँ</h3><p class="small">केवल इसी ऐप की JSON बैकअप फाइल चुनें। Restore बैकअप के रिकॉर्ड को मौजूदा डेटा में सुरक्षित तरीके से जोड़ता / अपडेट करता है। मौजूदा रिकॉर्ड पहले से डिलीट नहीं होंगे। पहले नया बैकअप डाउनलोड करना फिर भी जरूरी है।</p><input id="restoreBackupFile" type="file" accept=".json,application/json"><button class="danger" id="restoreBackupBtn">बैकअप से डेटा Restore करें</button><p id="restoreMsg" class="small"></p></div>
 <div class="mutedbox"><h3 style="margin-top:0">Excel रिपोर्ट डाउनलोड</h3><p>Excel फाइल में अलग-अलग शीट होंगी: ग्राहक, किराया एंट्री, ग्राहक भुगतान, आमदनी-खर्च, स्टॉक, स्टॉक इतिहास और रेट लिस्ट।</p><button class="primary" id="downloadExcelBtn">Excel रिपोर्ट डाउनलोड करें</button><p id="excelMsg" class="small"></p></div>
 <p class="small">सलाह: हर हफ्ते और कोई बड़ा बदलाव करने के बाद बैकअप डाउनलोड करके फोन या सुरक्षित Drive में रखें। जरूरत पड़ने पर इसी पेज से JSON बैकअप Restore किया जा सकता है। Restore करने से पहले मौजूदा डेटा का नया बैकअप जरूर डाउनलोड करें।</p>
 </section>
@@ -381,12 +381,12 @@ async function loadOwner(){
  // नए ग्राहक और उनकी एंट्री फिर भी दिखाई देंगी।
  customers=[];entries=[];
  try{
-  const cs=await getDocs(query(collection(db,'customers'),orderBy('createdAt','asc')));
-  customers=cs.docs.map(d=>({id:d.id,...d.data()}));
+  const cs=await getDocs(collection(db,'customers'));
+  customers=cs.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>String(a.createdAt||'').localeCompare(String(b.createdAt||'')));
  }catch(oldCustomerError){console.warn('पुराने ग्राहक रिकॉर्ड नहीं पढ़ पाए:',oldCustomerError);}
  try{
-  const es=await getDocs(query(collection(db,'entries'),orderBy('createdAt','desc')));
-  entries=es.docs.map(d=>({id:d.id,...d.data()}));
+  const es=await getDocs(collection(db,'entries'));
+  entries=es.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>String(b.createdAt||'').localeCompare(String(a.createdAt||'')));
  }catch(oldEntryError){console.warn('पुरानी सामान एंट्री नहीं पढ़ पाए:',oldEntryError);}
 
  // Migration को अलग रखें: यह असफल हो तो मुख्य UI render होना नहीं रुकेगा।
@@ -901,23 +901,33 @@ let lastMonthlyReport='';
 $('fullReportMonth').value=todayISO().slice(0,7);
 $('makeMonthlyReportBtn').onclick=()=>{const m=$('fullReportMonth').value;if(!m){alert('रिपोर्ट का महीना चुनें।');return;}const r=buildMonthlyReport(m);lastMonthlyReport=r.lines.join('\n');$('monthlyReportView').innerHTML=r.html;$('downloadMonthlyReportBtn').classList.remove('hide');};
 $('downloadMonthlyReportBtn').onclick=()=>downloadLocalFile(`Krishna-Shuttering-Monthly-${$('fullReportMonth').value}.txt`,lastMonthlyReport,'text/plain;charset=utf-8');
+async function restoreWriteInChunks(writes,chunkSize=20){
+ for(let i=0;i<writes.length;i+=chunkSize){await Promise.all(writes.slice(i,i+chunkSize).map(fn=>fn()));}
+}
 $('restoreBackupBtn').onclick=async()=>{
  const file=$('restoreBackupFile').files[0];if(!file){$('restoreMsg').textContent='पहले JSON बैकअप फाइल चुनें।';return;}
- if(!confirm('सावधान: मौजूदा ग्राहक, एंट्री और दुकान का डेटा चुने गए बैकअप से बदल जाएगा। क्या आपने वर्तमान डेटा का बैकअप ले लिया है?'))return;
+ if(!confirm('सुरक्षित Restore: बैकअप के रिकॉर्ड मौजूदा रिकॉर्ड में जोड़े / अपडेट किए जाएँगे। मौजूदा रिकॉर्ड डिलीट नहीं होंगे। आगे बढ़ें?'))return;
  try{
   const data=JSON.parse(await file.text());
   if(data.app!=='Krishna Shuttering Store'||data.backupVersion!==1||!Array.isArray(data.customers)||!Array.isArray(data.entries)||!Array.isArray(data.rates)||!Array.isArray(data.rules)||!data.cashbook||!data.inventory||!Array.isArray(data.cashbook.transactions)||!Array.isArray(data.inventory.items)||!Array.isArray(data.inventory.movements))throw new Error('यह इस ऐप का सही/पूरा बैकअप नहीं है।');
-  if(data.serviceCustomers!==undefined&&!Array.isArray(data.serviceCustomers)||data.serviceEntries!==undefined&&!Array.isArray(data.serviceEntries))throw new Error('बैकअप में ग्राहक सेवा का डेटा सही नहीं है।');
-  if(data.customers.some(c=>!c.id)||data.entries.some(e=>!e.id))throw new Error('बैकअप में किसी ग्राहक या एंट्री की ID नहीं है; मौजूदा डेटा नहीं बदला गया।');
-  $('restoreBackupBtn').disabled=true;
-  const [oldC,oldE,oldSC,oldSE]=await Promise.all([getDocs(collection(db,'customers')),getDocs(collection(db,'entries')),getDocs(collection(db,'serviceCustomers')),getDocs(collection(db,'serviceEntries'))]);
-  await Promise.all([...oldC.docs.map(d=>deleteDoc(d.ref)),...oldE.docs.map(d=>deleteDoc(d.ref)),...oldSC.docs.map(d=>deleteDoc(d.ref)),...oldSE.docs.map(d=>deleteDoc(d.ref))]);
-  await Promise.all(data.customers.map(c=>{if(!c.id)throw new Error('बैकअप में ग्राहक ID नहीं है।');const {id,...v}=c;return setDoc(doc(db,'customers',id),v)}));
-  await Promise.all(data.entries.map(e=>{if(!e.id)throw new Error('बैकअप में एंट्री ID नहीं है।');const {id,...v}=e;return setDoc(doc(db,'entries',id),v)}));
-  await Promise.all([...(data.serviceCustomers||[]).map(c=>{if(!c.id)throw new Error('बैकअप में ग्राहक सेवा ID नहीं है।');const {id,...v}=c;return setDoc(doc(db,'serviceCustomers',id),v)}),...(data.serviceEntries||[]).map(e=>{if(!e.id)throw new Error('बैकअप में सामान एंट्री ID नहीं है।');const {id,...v}=e;return setDoc(doc(db,'serviceEntries',id),v)})]);
-  await Promise.all([setDoc(doc(db,'store','rates'),{items:data.rates,updatedAt:serverTimestamp()}),setDoc(doc(db,'store','rules'),{items:data.rules,penalty:data.penalty||'',updatedAt:serverTimestamp()}),setDoc(doc(db,'store','cashbook'),{openingBalance:Number(data.cashbook.openingBalance)||0,transactions:data.cashbook.transactions,updatedAt:serverTimestamp()}),setDoc(doc(db,'store','inventory'),{items:data.inventory.items,movements:data.inventory.movements,updatedAt:serverTimestamp()})]);
-  $('restoreMsg').textContent='Restore पूरा हुआ। डेटा दोबारा लोड हो रहा है…';await loadOwner();alert('बैकअप का डेटा सफलतापूर्वक Restore हो गया।');
- }catch(e){$('restoreMsg').textContent='Restore नहीं हुआ: '+e.message+' यदि प्रक्रिया बीच में रुकी हो तो पुराने बैकअप से वापस लाएँ।'}finally{$('restoreBackupBtn').disabled=false;}
+  if((data.serviceCustomers!==undefined&&!Array.isArray(data.serviceCustomers))||(data.serviceEntries!==undefined&&!Array.isArray(data.serviceEntries)))throw new Error('बैकअप में ग्राहक सेवा का डेटा सही नहीं है।');
+  const allRecords=[...data.customers,...data.entries,...(data.serviceCustomers||[]),...(data.serviceEntries||[])];
+  if(allRecords.some(x=>!x||typeof x.id!=='string'||!x.id.trim()))throw new Error('बैकअप में किसी रिकॉर्ड की ID गायब है; कोई डेटा नहीं बदला गया।');
+  if(data.rates.some(x=>!x||!String(x.name||'').trim()||!Number.isFinite(Number(x.rate)))||data.rules.some(x=>typeof x!=='string'))throw new Error('रेट या नियम की जानकारी सही नहीं है; कोई डेटा नहीं बदला गया।');
+  if(data.cashbook.transactions.some(x=>!x||!x.id)||data.inventory.items.some(x=>!x||!x.id)||data.inventory.movements.some(x=>!x||!x.id))throw new Error('कैशबुक या स्टॉक में रिकॉर्ड ID गायब है; कोई डेटा नहीं बदला गया।');
+  $('restoreBackupBtn').disabled=true;$('restoreMsg').textContent='बैकअप जाँचा गया। रिकॉर्ड सुरक्षित तरीके से सेव हो रहे हैं…';
+  const writes=[];
+  for(const c of data.customers){const {id,...v}=c;writes.push(()=>setDoc(doc(db,'customers',id),v));}
+  for(const e of data.entries){const {id,...v}=e;writes.push(()=>setDoc(doc(db,'entries',id),v));}
+  for(const c of (data.serviceCustomers||[])){const {id,...v}=c;writes.push(()=>setDoc(doc(db,'serviceCustomers',id),v));}
+  for(const e of (data.serviceEntries||[])){const {id,...v}=e;writes.push(()=>setDoc(doc(db,'serviceEntries',id),v));}
+  writes.push(()=>setDoc(doc(db,'store','rates'),{items:data.rates,updatedAt:serverTimestamp()}));
+  writes.push(()=>setDoc(doc(db,'store','rules'),{items:data.rules,penalty:data.penalty||'',updatedAt:serverTimestamp()}));
+  writes.push(()=>setDoc(doc(db,'store','cashbook'),{openingBalance:Number(data.cashbook.openingBalance)||0,transactions:data.cashbook.transactions,updatedAt:serverTimestamp()}));
+  writes.push(()=>setDoc(doc(db,'store','inventory'),{items:data.inventory.items,movements:data.inventory.movements,updatedAt:serverTimestamp()}));
+  await restoreWriteInChunks(writes,20);
+  $('restoreMsg').textContent='Restore पूरा हुआ। बैकअप के रिकॉर्ड जोड़े / अपडेट किए गए हैं; पुराने अतिरिक्त रिकॉर्ड सुरक्षित हैं। डेटा दोबारा लोड हो रहा है…';await loadOwner();alert('बैकअप सुरक्षित तरीके से Restore हो गया। मौजूदा रिकॉर्ड डिलीट नहीं किए गए।');
+ }catch(e){$('restoreMsg').textContent='Restore पूरा नहीं हो पाया: '+e.message+' कोई पुराना रिकॉर्ड जानबूझकर डिलीट नहीं किया गया। यदि नेटवर्क बीच में रुका हो तो डेटा जाँचकर फिर प्रयास करें।'}finally{$('restoreBackupBtn').disabled=false;}
 };
 $('inventoryReconcileBtn').onclick=()=>{
  const byMaterial={};inventoryItems.forEach(i=>{const k=String(i.name||'सामान');if(!byMaterial[k])byMaterial[k]={label:k,store:0,withCustomers:0};byMaterial[k].store+=Number(i.qty)||0;});
