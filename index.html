@@ -67,6 +67,16 @@ main{max-width:900px;padding:14px}
 @media(min-width:650px){.dashboard-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 /* Version 21: owner-only inventory loading, dated movement history */
 
+
+/* पुराने खाते: सक्रिय ग्राहक सूची के नीचे अलग, साफ सेक्शन */
+.old-accounts-panel{margin:20px 0 6px;padding:14px;border:2px solid #d6c69a;border-radius:14px;background:linear-gradient(180deg,#fffdf7,#f8f5eb)}
+.old-accounts-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px}
+.old-accounts-heading h3{margin:0;color:#624d25;font-size:17px}
+.old-account-row{display:flex;flex-direction:column;gap:9px;padding:11px;margin:10px 0 0;border:1px solid #e3d8bc;border-radius:11px;background:#fff}
+.old-account-info{display:flex;flex-direction:column;gap:4px;min-width:0}
+.old-account-actions{display:flex;flex-wrap:wrap;gap:8px}
+.old-account-actions button{margin:0}
+
 /* ग्राहक सेवा: चार मुख्य टैब के ऊपर, दो टैब की चौड़ाई में */
 #ownerPanel nav .tab[data-page="customerService"]{grid-column:span 2;background:#e8f2e9;color:#315b3b;border:1px solid #b9d2bd;font-weight:800;min-height:48px}
 #ownerPanel nav .tab[data-page="customerService"].active{background:#3f754b;color:#fff;border-color:#3f754b;box-shadow:0 4px 10px #3f754b30}
@@ -663,7 +673,7 @@ function renderCustomerService(){
   }).join(''):'<div class="mutedbox small">'+(activeCustomers.length?'इस खोज से कोई ग्राहक नहीं मिला।':'अभी कोई सक्रिय ग्राहक नहीं है। नया ग्राहक जोड़ें या पुराने खाते नीचे देखें।')+'</div>';
   const archived=serviceCustomers.filter(c=>c.archived&&(!term||String(c.name||'').toLocaleLowerCase('hi').includes(term)||String(c.phone||'').includes(term)));
   if(archived.length){
-    $('serviceCustomerList').innerHTML += '<div class="mutedbox" style="margin-top:14px"><h3 style="margin-top:0">पुराने ग्राहक — हिसाब और इतिहास सुरक्षित</h3>'+archived.map(c=>{const z=serviceCustomerSummary(c);return `<div class="item"><b>${esc(c.name)}</b> <span class="small">${esc(c.phone||'मोबाइल नहीं')} • बकाया ${serviceMoney(z.due)} • बाकी सामान ${z.pendingItems}</span><button data-sc-restore="${esc(c.id)}">वापस सक्रिय करें</button>${z.isClear?`<button class="danger" data-sc-delete="${esc(c.id)}">स्थायी डिलीट</button>`:''}</div>`}).join('')+'</div>';
+    $('serviceCustomerList').innerHTML += '<section class="old-accounts-panel"><div class="old-accounts-heading"><h3>पुराने खाते</h3><span class="pill">'+archived.length+' खाते</span></div><p class="small">यहाँ पुराने ग्राहक अलग सुरक्षित रहेंगे। जरूरत पड़ने पर वापस सक्रिय करें। स्थायी डिलीट केवल तभी होगा जब पूरा पैसा मिल चुका हो और सारा सामान वापस आ गया हो।</p>'+archived.map(c=>{const z=serviceCustomerSummary(c);return `<div class="old-account-row"><div class="old-account-info"><b>${esc(c.name)}</b><span class="small">${esc(c.phone||'मोबाइल नहीं')} • बकाया ${serviceMoney(z.due)} • बाकी सामान ${z.pendingItems}</span><span class="small ${z.isClear?'success':'error'}">${z.isClear?'हिसाब क्लियर':'अभी हिसाब बाकी है'}</span></div><div class="old-account-actions"><button data-sc-restore="${esc(c.id)}">वापस सक्रिय करें</button><button class="danger" data-sc-delete="${esc(c.id)}">स्थायी डिलीट</button></div></div>`}).join('')+'</section>';
   }
 
   // ग्राहक का नाम/मोबाइल बदलें — पुरानी एंट्री और भुगतान सुरक्षित रहेंगे।
