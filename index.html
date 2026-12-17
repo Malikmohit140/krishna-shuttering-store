@@ -342,25 +342,54 @@ async function mergeLegacyCustomerDataIntoService(){
  return {customersAdded,entriesAdded,paymentsAdded};
 }
 async function loadOwner(){
- const [r,s,cashSnap,inventorySnap]=await Promise.all([getDoc(doc(db,'store','rates')),getDoc(db,'store','rules'),getDoc(db,'store','cashbook'),getDoc(db,'store','inventory')]);
+ // मुख्य स्टोर सेटिंग और नए ग्राहक रिकॉर्ड पहले लोड करें। पुराने रिकॉर्ड की
+ // migration में कोई त्रुटि आए तो भी नया ग्राहक पैनल खाली नहीं छोड़ा जाएगा।
+ const [r,s,cashSnap,inventorySnap]=await Promise.all([
+  getDoc(doc(db,'store','rates')),getDoc(doc(db,'store','rules')),
+  getDoc(doc(db,'store','cashbook')),getDoc(doc(db,'store','inventory'))
+ ]);
  if(cashSnap.exists()){const cd=cashSnap.data();cashTransactions=Array.isArray(cd.transactions)?cd.transactions:[];cashOpeningBalance=Number(cd.openingBalance)||0;}else{cashTransactions=[];cashOpeningBalance=0;}
  if(inventorySnap.exists()){const iv=inventorySnap.data();inventoryItems=Array.isArray(iv.items)?iv.items:[];inventoryMovements=Array.isArray(iv.movements)?iv.movements:[];}else{inventoryItems=[];inventoryMovements=[];}
  if(r.exists()&&Array.isArray(r.data().items)&&r.data().items.length)rates=r.data().items;else{rates=initialRates.slice(0,7).map(x=>({...x}));await saveRates();}
  if(s.exists()){rules=Array.isArray(s.data().items)?s.data().items:initialRules;penalty=s.data().penalty||penalty}else await saveRules();
- let cs=await getDocs(query(collection(db,'customers'),orderBy('createdAt','asc')));
- customers=cs.docs.map(d=>({id:d.id,...d.data()}));
- const es=await getDocs(query(collection(db,'entries'),orderBy('createdAt','desc')));
- entries=es.docs.map(d=>({id:d.id,...d.data()}));
- const [serviceCustomerDocs,serviceEntryDocs]=await Promise.all([getDocs(collection(db,'serviceCustomers')),getDocs(collection(db,'serviceEntries'))]);
- serviceCustomers=serviceCustomerDocs.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>String(a.name||'').localeCompare(String(b.name||''),'hi'));
- serviceEntries=serviceEntryDocs.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>String(b.outDate||'').localeCompare(String(a.outDate||''))||String(b.createdAt||'').localeCompare(String(a.createdAt||'')));
 
- // पुराने रिकॉर्ड को ग्राहक खाते से जोड़ें।
- const mergeResult=await mergeLegacyCustomerDataIntoService();
- if(mergeResult.customersAdded||mergeResult.entriesAdded||mergeResult.paymentsAdded){$('syncState').textContent=`पुराने रिकॉर्ड मुख्य ग्राहक सूची में जोड़े गए: ${mergeResult.customersAdded} ग्राहक, ${mergeResult.entriesAdded} सामान एंट्री, ${mergeResult.paymentsAdded} भुगतान`;}
- const activeCustomers=customers.filter(c=>!c.archived);
- if(!selectedCustomerId&&activeCustomers.length)selectedCustomerId=activeCustomers[0].id;
- if(selectedCustomerId&&!activeCustomers.some(c=>c.id===selectedCustomerId))selectedCustomerId=activeCustomers[0]?.id||'';
+ // नए ग्राहक/एंट्री मुख्य स्रोत हैं; इन्हें पुराने संग्रह से स्वतंत्र लोड करें।
+ const [serviceCustomerDocs,serviceEntryDocs]=await Promise.all([
+  getDocs(collection(db,'serviceCustomers')),
+  getDocs(collection(db,'serviceEntries'))
+ ]);
+ serviceCustomers=serviceCustomerDocs.docs.map(d=>({id:d.id,...d.data()}))
+  .sort((a,b)=>String(a.name||'').localeCompare(String(b.name||''),'hi'));
+ serviceEntries=serviceEntryDocs.docs.map(d=>({id:d.id,...d.data()}))
+  .sort((a,b)=>String(b.outDate||'').localeCompare(String(a.outDate||''))||String(b.createdAt||'').localeCompare(String(a.createdAt||'')));
+
+ // पुराने संग्रह वैकल्पिक हैं। इनमें permission/format की समस्या होने पर
+ // नए ग्राहक और उनकी एंट्री फिर भी दिखाई देंगी।
+ customers=[];entries=[];
+ try{
+  const cs=await getDocs(query(collection(db,'customers'),orderBy('createdAt','asc')));
+  customers=cs.docs.map(d=>({id:d.id,...d.data()}));
+ }catch(oldCustomerError){console.warn('पुराने ग्राहक रिकॉर्ड नहीं पढ़ पाए:',oldCustomerError);}
+ try{
+  const es=await getDocs(query(collection(db,'entries'),orderBy('createdAt','desc')));
+  entries=es.docs.map(d=>({id:d.id,...d.data()}));
+ }catch(oldEntryError){console.warn('पुरानी सामान एंट्री नहीं पढ़ पाए:',oldEntryError);}
+
+ // Migration को अलग रखें: यह असफल हो तो मुख्य UI render होना नहीं रुकेगा।
+ try{
+  const mergeResult=await mergeLegacyCustomerDataIntoService();
+  if(mergeResult.customersAdded||mergeResult.entriesAdded||mergeResult.paymentsAdded){
+   $('syncState').textContent=`पुराने रिकॉर्ड जोड़े गए: ${mergeResult.customersAdded} ग्राहक, ${mergeResult.entriesAdded} सामान एंट्री, ${mergeResult.paymentsAdded} भुगतान`;
+  }
+ }catch(mergeError){
+  console.error('पुराने रिकॉर्ड जोड़ने में समस्या:',mergeError);
+  $('syncState').textContent='नए ग्राहक लोड हैं; पुराने रिकॉर्ड जोड़ने में समस्या आई: '+(mergeError.message||mergeError);
+ }
+
+ // ग्राहक सेवा ही मुख्य सूची है; चयन भी उसी से तय होगा।
+ const activeServiceCustomers=serviceCustomers.filter(c=>!c.archived);
+ if(!selectedCustomerId&&activeServiceCustomers.length)selectedCustomerId=activeServiceCustomers[0].id;
+ if(selectedCustomerId&&!activeServiceCustomers.some(c=>c.id===selectedCustomerId))selectedCustomerId=activeServiceCustomers[0]?.id||'';
  renderOwner();renderPublic();renderCustomerControls();renderEntries();renderInventory();renderDashboard();renderCustomerService();
 }
 
@@ -870,7 +899,7 @@ $('inventoryReconcileBtn').onclick=()=>{
  const rows=Object.values(byMaterial);$('inventoryReconcileView').innerHTML=rows.length?'<div class="gridline"><table><tr><th>सामान</th><th>दुकान में</th><th>ग्राहकों के पास</th><th>कुल हिसाब</th></tr>'+rows.map(x=>`<tr><td>${esc(x.label)}</td><td>${x.store}</td><td>${x.withCustomers}</td><td><b>${x.store+x.withCustomers}</b></td></tr>`).join('')+'</table></div><p class="small">यह मिलान ऐप में दर्ज मात्रा पर आधारित है। असली भौतिक गिनती से अंतर हो तो अलग से स्टॉक घटाएँ/बढ़ाएँ।</p>':'<p class="small">मिलान के लिए स्टॉक या किराया रिकॉर्ड नहीं मिला।</p>';
 };
 function selectedCustomerFigures(){const c=customers.find(x=>x.id===selectedCustomerId);if(!c)return null;const mine=entries.filter(e=>e.customerId===c.id),rent=mine.reduce((a,e)=>a+rentSummary(e).rent,0),paid=(c.payments||[]).reduce((a,p)=>a+(Number(p.amount)||0),0),qty=mine.reduce((a,e)=>a+rentSummary(e).outstanding,0);return {c,mine,rent,paid,due:Math.max(0,rent-paid),qty};}
-function sendCustomerWhatsApp(reminder){const x=selectedCustomerFigures();if(!x){alert('पहले ग्राहक चुनें।');return;}if(!x.c.phone){alert('इस ग्राहक का मोबाइल नंबर दर्ज नहीं है। ग्राहक की जानकारी में मोबाइल नंबर जोड़ें।');return;}const detail=x.mine.map(e=>`${e.material||'सामान'}: भेजा ${Number(e.qty)||0}, बाकी ${rentSummary(e).outstanding}`).join('\n');const receipt=`कृष्णा शटरिंग स्टोर\nग्राहक: ${x.c.name}\n${detail}\nकुल किराया: ${money(x.rent)}\nजमा भुगतान: ${money(x.paid)}\nबकाया रकम: ${money(x.due)}\nबाकी सामान: ${x.qty} नग\nतारीख: ${todayISO()}`;const message=reminder?`नमस्ते ${x.c.name} जी, कृष्णा शटरिंग स्टोर के हिसाब के अनुसार आपका बकाया ${money(x.due)} है और ${x.qty} नग सामान वापस आना बाकी है। कृपया भुगतान/वापसी की जानकारी दें।\n\n${receipt}`:receipt;window.open('https://wa.me/91'+String(x.c.phone).replace(/\\D/g,'')+'?text='+encodeURIComponent(message),'_blank');}
+function sendCustomerWhatsApp(reminder){const x=selectedCustomerFigures();if(!x){alert('पहले ग्राहक चुनें।');return;}if(!x.c.phone){alert('इस ग्राहक का मोबाइल नंबर दर्ज नहीं है। ग्राहक की जानकारी में मोबाइल नंबर जोड़ें।');return;}const detail=x.mine.map(e=>`${e.material||'सामान'}: भेजा ${Number(e.qty)||0}, बाकी ${rentSummary(e).outstanding}`).join('\n');const receipt=`कृष्णा शटरिंग स्टोर\nग्राहक: ${x.c.name}\n${detail}\nकुल किराया: ${money(x.rent)}\nजमा भुगतान: ${money(x.paid)}\nबकाया रकम: ${money(x.due)}\nबाकी सामान: ${x.qty} नग\nतारीख: ${todayISO()}\n\nमोहित मलिक: 7404388516\nदुकान: 7419188516`;const message=reminder?`नमस्ते ${x.c.name} जी, कृष्णा शटरिंग स्टोर के हिसाब के अनुसार आपका बकाया ${money(x.due)} है और ${x.qty} नग सामान वापस आना बाकी है। कृपया भुगतान/वापसी की जानकारी दें।\n\n${receipt}`:receipt;window.open('https://wa.me/91'+String(x.c.phone).replace(/\\D/g,'')+'?text='+encodeURIComponent(message),'_blank');}
 $('customerReceiptBtn').onclick=()=>sendCustomerWhatsApp(false);$('customerReminderBtn').onclick=()=>sendCustomerWhatsApp(true);
 
 function cashTotals(list){const incoming=list.filter(x=>x.type==='in').reduce((a,x)=>a+(Number(x.amount)||0),0),outgoing=list.filter(x=>x.type==='out').reduce((a,x)=>a+(Number(x.amount)||0),0);return {incoming,outgoing};}
