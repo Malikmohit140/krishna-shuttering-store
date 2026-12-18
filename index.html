@@ -128,7 +128,15 @@ main{max-width:900px;padding:14px}
 #ownerPanel nav .tab:not(.active){font-weight:750}
 #ownerPanel nav .tab:not(.active):active{filter:brightness(.97)}
 
-</style></head>
+</style>
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="KSS">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="application-name" content="KSS">
+<meta name="description" content="KSS - Krishna Shuttering Store">
+</head>
 <body>
 <header><h1>कृष्णा शटरिंग स्टोर</h1><p>पानीपत चुंगी के पास, गोहाना, हरियाणा</p><div class="header-contacts"><a href="tel:7404388516">मोहित मलिक: 7404388516</a><a href="tel:7419188516">दुकान: 7419188516</a><a href="tel:9306945458">Rajneesh: 9306945458</a></div></header>
 <main>
@@ -1687,4 +1695,47 @@ document.getElementById('calcResetBtn')?.addEventListener('click',()=>{if(confir
 
 
 if(!new URLSearchParams(location.search).has('share'))readPublic();
-</script></body></html>
+</script>
+<script>
+(function(){
+  if (window.__KSS_PWA_INIT__) return;
+  window.__KSS_PWA_INIT__ = true;
+  var standalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+  if (standalone) return;
+  var installBtn = document.createElement('button');
+  installBtn.type = 'button';
+  installBtn.id = 'kssInstallButton';
+  installBtn.textContent = 'KSS ऐप इंस्टॉल करें';
+  installBtn.style.cssText = 'position:fixed;z-index:9999;right:14px;bottom:16px;background:#b68a3a;color:#142f46;border:2px solid #fff;border-radius:28px;padding:13px 18px;font-weight:800;box-shadow:0 4px 18px #0003;display:none';
+  document.body.appendChild(installBtn);
+  var deferredPrompt = null;
+  window.addEventListener('beforeinstallprompt', function(event){
+    event.preventDefault();
+    deferredPrompt = event;
+    installBtn.style.display = 'block';
+  });
+  installBtn.addEventListener('click', async function(){
+    if (!deferredPrompt) {
+      alert('Chrome में ऊपर ⋮ मेन्यू खोलें और “ऐप इंस्टॉल करें” या “होम स्क्रीन पर जोड़ें” चुनें। iPhone में Safari के Share मेन्यू से “Add to Home Screen” चुनें।');
+      return;
+    }
+    deferredPrompt.prompt();
+    try { await deferredPrompt.userChoice; } catch(e) {}
+    deferredPrompt = null;
+    installBtn.style.display = 'none';
+  });
+  window.addEventListener('appinstalled', function(){
+    installBtn.style.display = 'none';
+    deferredPrompt = null;
+  });
+})();
+if ('serviceWorker' in navigator && location.protocol === 'https:') {
+  window.addEventListener('load', function(){
+    navigator.serviceWorker.register('./sw.js').catch(function(err){
+      console.warn('KSS service worker registration failed:', err);
+    });
+  });
+}
+</script>
+
+</body></html>
