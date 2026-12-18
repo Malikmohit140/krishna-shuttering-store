@@ -1657,7 +1657,22 @@ function renderCalculator(){
   calcSave();
   // Bind events
   rates.querySelectorAll('[data-calc-name]').forEach(el=>el.oninput=()=>{calcState.items[+el.dataset.calcName].name=el.value;calcSave();});
-  rates.querySelectorAll('[data-calc-rate]').forEach(el=>el.oninput=()=>{calcState.items[+el.dataset.calcRate].rate=el.value;renderCalculator();});
+  rates.querySelectorAll('[data-calc-rate]').forEach(el=>el.oninput=()=>{
+    // Keep the active input in place while typing. Re-rendering here destroys
+    // the focused input and closes the mobile keyboard after every keystroke.
+    calcState.items[+el.dataset.calcRate].rate=el.value;
+    const totals=calcState.entries.map(e=>calcEntry(e));
+    const all=totals.reduce((s,c)=>s+c.total,0);
+    const oneDay=totals.reduce((s,c)=>s+c.dayNow,0);
+    const grand=$('calcGrandTotal'), daily=$('calcOneDayTotal');
+    if(grand) grand.textContent=calcMoney(all);
+    if(daily) daily.textContent=calcMoney(oneDay);
+    calcState.entries.forEach((e,i)=>{
+      const node=document.querySelector(`[data-calc-rent-total="${i}"]`);
+      if(node) node.textContent=calcMoney(totals[i].total);
+    });
+    calcSave();
+  });
   rates.querySelectorAll('[data-calc-delitem]').forEach(el=>el.onclick=()=>{const i=+el.dataset.calcDelitem;if(i<6)return;calcState.items.splice(i,1);calcState.entries.forEach(e=>e.events.forEach(v=>{v.sent.splice(i,1);v.returned.splice(i,1);}));renderCalculator();});
   entries.querySelectorAll('[data-calc-customer]').forEach(el=>el.oninput=()=>{calcState.entries[+el.dataset.calcCustomer].customerName=el.value;calcSave();});
   entries.querySelectorAll('[data-calc-eventdate]').forEach(el=>el.oninput=()=>{const [i,k]=el.dataset.calcEventdate.split(',').map(Number);calcState.entries[i].events[k].date=el.value;const c=calcEntry(calcState.entries[i]);const t=document.querySelector(`[data-calc-rent-total="${i}"]`);if(t)t.textContent=calcMoney(c.total);$('calcGrandTotal').textContent=calcMoney(calcState.entries.reduce((a,x)=>a+calcEntry(x).total,0));$('calcOneDayTotal').textContent=calcMoney(calcState.entries.reduce((a,x)=>a+calcEntry(x).dayNow,0));calcSave();});
