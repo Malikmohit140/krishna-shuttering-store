@@ -1291,7 +1291,7 @@ function inventorySizePrompt(name){
  const plate=/प्लेट/i.test(String(name||''));
  return plate
   ? {label:'प्लेट का साइज (कितने बाई कितने?)',reduce:'किस साइज की प्लेट कम करनी है? (कितने बाई कितने?)',placeholder:'जैसे 4×2'}
-  : {label:'सामान की लंबाई (कितने फीट?)',reduce:'कितने फीट का सामान कम करना है?',placeholder:'जैसे 10 फुट'};
+  : {label:'सामान की लंबाई (कितने फीट?)',reduce:'सामान की लंबाई (कितने फीट?)',placeholder:'जैसे 10 फुट'};
 }
 function updateInventorySizeLabels(){
  const p=inventorySizePrompt($('invName').value);
