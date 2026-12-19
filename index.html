@@ -230,13 +230,13 @@ main{max-width:900px;padding:14px}
 <p class="small">यहाँ अपना कुल सामान (दुकान और ग्राहकों के पास, दोनों मिलाकर) साइज के हिसाब से दर्ज करें। एक ही नाम और साइज दोबारा जोड़ने पर संख्या जुड़ जाएगी। ग्राहक को देने या वापस लेने पर कुल मालिकाना स्टॉक अपने-आप नहीं बदलता।</p>
 <div class="rent-stats" style="grid-template-columns:repeat(2,1fr)"><div class="rent-stat"><span class="small">कुल सामान की किस्में</span><b id="inventoryKinds">0</b></div><div class="rent-stat"><span class="small">कुल नग / संख्या</span><b id="inventoryTotal">0</b></div></div>
 <div class="mutedbox"><h3 style="margin-top:0">नया सामान जोड़ें / खरीदा हुआ सामान चढ़ाएँ</h3>
-<div class="row"><div><label>सामान का नाम</label><input id="invName" list="invNameOptions" placeholder="जैसे प्लेट, गाटर, बल्ली"><datalist id="invNameOptions"></datalist></div><div><label>साइज</label><input id="invSize" list="invSizeOptions" placeholder="जैसे 3×2 या 10 फुट"><datalist id="invSizeOptions"></datalist></div></div>
+<div class="row"><div><label>सामान का नाम</label><input id="invName" list="invNameOptions" placeholder="जैसे प्लेट, गाटर, बल्ली"><datalist id="invNameOptions"></datalist></div><div><label id="invSizeLabel">प्लेट का साइज (कितने बाई कितने?)</label><input id="invSize" list="invSizeOptions" placeholder="जैसे 4×2"><datalist id="invSizeOptions"></datalist></div></div>
 <div class="row"><div><label>कितनी संख्या जोड़नी है?</label><input id="invQty" type="number" min="1" step="1" inputmode="numeric" placeholder="जैसे 100"></div><div><label>किस तारीख को सामान जोड़ा / खरीदा?</label><input id="invDate" type="date"></div></div>
 <label>नोट (वैकल्पिक)</label><input id="invNote" placeholder="जैसे शुरुआती स्टॉक / नई खरीदारी">
 <button class="primary" id="invAddBtn">सामान स्टॉक में जोड़ें</button></div>
 <div class="mutedbox"><h3 style="margin-top:0">स्टॉक कम करें</h3><p class="small">टूटा, खोया, बेचा या किसी अन्य कारण से सामान कम हो तो यहाँ दर्ज करें।</p>
 <label>कौन-सा सामान?</label><select id="invAdjustItem"><option value="">पहले सामान चुनें</option></select>
-<label>किस साइज का सामान कम करना है?</label><select id="invReduceSize"><option value="">पहले सामान चुनें</option></select>
+<label id="invReduceSizeLabel">किस साइज का सामान कम करना है? (कितने बाई कितने?)</label><input id="invReduceSize" type="text" list="invReduceSizeOptions" placeholder="जैसे 4×2"><datalist id="invReduceSizeOptions"></datalist><div class="small" id="invReduceAvailable" style="margin-top:4px"></div>
 <div class="row"><div><label>कितनी संख्या घटानी है?</label><input id="invReduceQty" type="number" min="1" step="1" inputmode="numeric" placeholder="संख्या"></div><div><label>किस तारीख को सामान कम हुआ?</label><input id="invReduceDate" type="date"></div></div>
 <label>कारण</label><input id="invReduceNote" placeholder="जैसे टूट गया / बेच दिया / गुम">
 <button class="primary" id="invReduceBtn">स्टॉक कम करें</button></div>
@@ -494,12 +494,16 @@ $('inventoryList').addEventListener('click',async e=>{
  catch(err){inventoryItems=beforeItems;inventoryMovements=beforeMoves;renderInventory();alert('एंट्री सेव नहीं हुई: '+err.message);}
 });
 function renderReduceSizeOptions(){
- const name=$('invAdjustItem').value, sizeSelect=$('invReduceSize'), previous=sizeSelect.value;
- const rows=inventoryItems.filter(x=>String(x.name||'').trim()===name&&(Number(x.qty)||0)>0);
- sizeSelect.innerHTML='<option value="">साइज चुनें</option>'+rows.map(x=>`<option value="${esc(x.id)}">${esc(x.size||'साइज दर्ज नहीं')} — ${Number(x.qty)||0} नग उपलब्ध</option>`).join('');
- if(rows.some(x=>String(x.id)===previous)) sizeSelect.value=previous;
+ const name=$('invAdjustItem').value, rows=inventoryItems.filter(x=>String(x.name||'').trim()===name&&(Number(x.qty)||0)>0);
+ const sizes=[...new Set(rows.map(x=>String(x.size||'').trim()).filter(Boolean))];
+ $('invReduceSizeOptions').innerHTML=sizes.map(size=>`<option value="${esc(size)}"></option>`).join('');
+ const typed=$('invReduceSize').value.trim();
+ const norm=normalizeInventorySize(name,typed);
+ const match=rows.find(x=>String(x.size||'').trim()===norm);
+ $('invReduceAvailable').textContent=typed?(match?`इस साइज में उपलब्ध: ${Number(match.qty)||0} नग`:'यह साइज मौजूदा स्टॉक में नहीं मिला। सही साइज लिखें या पहले स्टॉक में जोड़ें।'):'मौजूदा साइज चुनें या खुद लिखें।';
 }
-$('invAdjustItem').addEventListener('change',renderReduceSizeOptions);
+$('invAdjustItem').addEventListener('change',()=>{$('invReduceSize').value='';renderReduceSizeOptions();updateInventorySizeLabels();});
+$('invReduceSize').addEventListener('input',renderReduceSizeOptions);
 async function saveInventory(){await setDoc(doc(db,'store','inventory'),{items:inventoryItems,movements:inventoryMovements,updatedAt:serverTimestamp()});}
 $('invDate').value=$('invReduceDate').value=todayISO();
 $('invAddBtn').onclick=async()=>{
@@ -512,8 +516,8 @@ $('invAddBtn').onclick=async()=>{
  try{$('invAddBtn').disabled=true;await saveInventory();$('invName').value=$('invSize').value=$('invQty').value=$('invNote').value='';renderInventory();alert('सामान स्टॉक में सेव हो गया।');}catch(e){inventoryItems=beforeItems;inventoryMovements=beforeMoves;renderInventory();alert('सामान सेव नहीं हुआ: '+e.message)}finally{$('invAddBtn').disabled=false;}
 };
 $('invReduceBtn').onclick=async()=>{
- const id=$('invReduceSize').value,qty=Number($('invReduceQty').value),date=$('invReduceDate').value,note=$('invReduceNote').value.trim(),item=inventoryItems.find(x=>String(x.id)===String(id));
- if(!item||!Number.isInteger(qty)||qty<1||!date||date>todayISO()||!note){alert('सामान, घटाने की सही संख्या, तारीख और कारण भरें।');return;}
+ const name=$('invAdjustItem').value.trim(),rawSize=$('invReduceSize').value.trim(),size=normalizeInventorySize(name,rawSize),qty=Number($('invReduceQty').value),date=$('invReduceDate').value,note=$('invReduceNote').value.trim(),item=inventoryItems.find(x=>String(x.name||'').trim()===name&&String(x.size||'').trim()===size&&(Number(x.qty)||0)>0);
+ if(!name||!rawSize||!item||!Number.isInteger(qty)||qty<1||!date||date>todayISO()||!note){alert(!name?'पहले सामान चुनें।':!rawSize?'सामान का साइज लिखें।':!item?'इस साइज का स्टॉक मौजूद नहीं है। पहले सही साइज का स्टॉक जोड़ें।':'घटाने की सही संख्या, तारीख और कारण भरें।');return;}
  if(qty>Number(item.qty)){alert(`इतना स्टॉक उपलब्ध नहीं है। अभी ${item.qty} नग दर्ज हैं।`);return;}
  const beforeItems=inventoryItems.map(x=>({...x})),beforeMoves=[...inventoryMovements];
  item.qty=Number(item.qty)-qty;inventoryMovements.push({id:inventoryId(),type:'out',itemId:item.id,label:inventoryLabel(item),qty,date,note,createdAt:new Date().toISOString()});
@@ -1283,6 +1287,18 @@ $('restoreBackupBtn').onclick=async()=>{
   await restoreWriteInChunks(writes,20);$('restoreMsg').textContent=`Restore पूरा हुआ। ${writes.length} सुरक्षित जोड़/अपडेट किए गए; मौजूदा रिकॉर्ड overwrite या delete नहीं किए गए। डेटा दोबारा लोड हो रहा है…`;await loadOwner();alert('सुरक्षित Restore पूरा हुआ। मौजूदा ग्राहक, पेमेंट, कैशबुक और स्टॉक रिकॉर्ड पुराने बैकअप से overwrite नहीं किए गए।');
  }catch(e){$('restoreMsg').textContent='Restore पूरा नहीं हो पाया: '+e.message+'। मौजूदा रिकॉर्ड overwrite या जानबूझकर delete नहीं किए गए। नेटवर्क समस्या हो तो पहले डेटा जाँचें।'}finally{$('restoreBackupBtn').disabled=false;}
 };
+function inventorySizePrompt(name){
+ const plate=/प्लेट/i.test(String(name||''));
+ return plate
+  ? {label:'प्लेट का साइज (कितने बाई कितने?)',reduce:'किस साइज की प्लेट कम करनी है? (कितने बाई कितने?)',placeholder:'जैसे 4×2'}
+  : {label:'सामान की लंबाई (कितने फीट?)',reduce:'कितने फीट का सामान कम करना है?',placeholder:'जैसे 10 फुट'};
+}
+function updateInventorySizeLabels(){
+ const p=inventorySizePrompt($('invName').value);
+ $('invSizeLabel').textContent=p.label;$('invSize').placeholder=p.placeholder;
+ const r=inventorySizePrompt($('invAdjustItem').value);
+ $('invReduceSizeLabel').textContent=r.reduce;$('invReduceSize').placeholder=r.placeholder;
+}
 function normalizeInventorySize(name,raw){
  const n=String(raw||'').trim().replace(/\s*[xX×*]\s*/g,'×').replace(/\s*(?:फुट|फीट|ft|feet)\s*$/i,'').trim();
  return n?(/प्लेट/.test(name)?n:n+' फुट'):'';
@@ -1292,9 +1308,9 @@ function updateInventorySizeOptions(){
  const saved=inventoryItems.filter(i=>String(i.name||'').trim()===name&&i.size).map(i=>i.size);
  $('invSizeOptions').innerHTML=[...new Set([...presets,...saved])].map(v=>`<option value="${esc(v)}"></option>`).join('');
 }
-$('invName').addEventListener('input',updateInventorySizeOptions);
+$('invName').addEventListener('input',()=>{updateInventorySizeOptions();updateInventorySizeLabels();});
 $('invNameOptions').innerHTML=[...new Set([...rates.map(r=>r.name),...inventoryItems.map(i=>i.name)].filter(Boolean))].map(v=>`<option value="${esc(v)}"></option>`).join('');
-updateInventorySizeOptions();
+updateInventorySizeOptions();updateInventorySizeLabels();
 $('inventoryReconcileBtn').onclick=()=>{
  const byMaterial=new Map();
  const get=(name,size)=>{const n=String(name||'सामान').trim(),z=normalizeInventorySize(n,size),key=n.toLowerCase()+'|'+z.toLowerCase();if(!byMaterial.has(key))byMaterial.set(key,{name:n,size:z,total:0,withCustomers:0});return byMaterial.get(key);};
