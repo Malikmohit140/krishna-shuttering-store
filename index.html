@@ -160,7 +160,7 @@ main{max-width:900px;padding:14px}
 <section id="page-customerService" class="panel hide">
  <div class="top"><div><h2 style="margin:0">ग्राहक सेवा</h2><div class="small">पुराने और नए दोनों ग्राहकों का एक ही खाता। सामान भेजने / वापस आने की तारीखवार एंट्री और पूरा इतिहास।</div></div><span class="pill" id="serviceCustomerCount">0 ग्राहक</span></div>
  <div class="mutedbox"><h3 style="margin-top:0">नया ग्राहक जोड़ें</h3><div class="row"><div><label>ग्राहक का नाम</label><input id="serviceNewName" placeholder="ग्राहक का पूरा नाम"></div><div><label>मोबाइल नंबर</label><input id="serviceNewPhone" type="tel" inputmode="numeric" placeholder="मोबाइल नंबर"></div></div><button class="primary" id="serviceAddCustomer">ग्राहक सेव करें</button><p class="small" id="serviceCustomerMsg"></p></div>
- <div class="mutedbox"><h3 style="margin-top:0">ग्राहक को सामान भेजें</h3><label>ग्राहक चुनें</label><select id="serviceCustomerSelect"><option value="">पहले ग्राहक जोड़ें</option></select><div class="row"><div><label>रेट लिस्ट से सामान चुनें</label><select id="serviceItemName"><option value="">सामान चुनें</option></select></div><div><label>कितनी मात्रा भेजी?</label><input id="serviceOutQty" type="number" min="1" step="1" inputmode="numeric" placeholder="नग / संख्या"></div></div><div class="mutedbox small" id="serviceRatePreview">सामान चुनने पर उसका तय रेट यहाँ दिखेगा।</div><label>किस तारीख को सामान भेजा?</label><input id="serviceOutDate" type="date"><label>नोट (वैकल्पिक)</label><input id="serviceOutNote" placeholder="जैसे साइट / गाड़ी / अन्य जानकारी"><button class="primary" id="serviceSaveDispatch">सामान भेजने की एंट्री सेव करें</button><p class="small" id="serviceEntryMsg"></p></div>
+ <div class="mutedbox"><h3 style="margin-top:0">ग्राहक को सामान भेजें</h3><label>ग्राहक चुनें</label><select id="serviceCustomerSelect"><option value="">पहले ग्राहक जोड़ें</option></select><label>किस तारीख को सामान भेजा?</label><input id="serviceOutDate" type="date"><div class="row"><div><label>रेट लिस्ट से सामान चुनें</label><select id="serviceItemName"><option value="">सामान चुनें</option></select></div><div><label>कितनी मात्रा भेजी?</label><input id="serviceOutQty" type="number" min="1" step="1" inputmode="numeric" placeholder="नग / संख्या"></div></div><div class="mutedbox small" id="serviceRatePreview">सामान चुनने पर उसका तय रेट यहाँ दिखेगा।</div><label>नोट (वैकल्पिक)</label><input id="serviceOutNote" placeholder="जैसे साइट / गाड़ी / अन्य जानकारी"><button class="primary" id="serviceSaveDispatch">सामान भेजने की एंट्री सेव करें</button><p class="small" id="serviceEntryMsg"></p></div>
  <div class="top"><h3 style="margin:8px 0">ग्राहकों के खाते और पूरी एंट्री लिस्ट</h3><input id="serviceSearch" placeholder="ग्राहक का नाम / मोबाइल खोजें" style="max-width:230px"></div><div id="serviceCustomerList"></div>
 </section>
 
@@ -620,6 +620,19 @@ function serviceWhatsAppLink(c,token){
   msg+=`धन्यवाद\nकृष्णा शटरिंग स्टोर\nमोहित मलिक: 7404388516\nदुकान: 7419188516`;
   return 'https://wa.me/91'+phone+'?text='+encodeURIComponent(msg);
 }
+function serviceReturnPanel(c,logs){
+ const items=[...new Set(logs.map(e=>String(e.itemName||'')).filter(Boolean))];
+ const rows=items.map(name=>{const list=logs.filter(e=>e.itemName===name),sent=list.reduce((a,e)=>a+(Number(e.outQty)||0),0),remaining=list.reduce((a,e)=>a+serviceEntryCalc(e).remaining,0);return {name,sent,remaining,returned:sent-remaining};});
+ const extra=Array.isArray(c.extraReturns)?c.extraReturns:[];
+ return `<div class="mutedbox" style="margin:12px 0"><h3 style="margin:0 0 8px">सामान वापसी — एक ही कॉलम</h3>
+ <p class="small">सबसे पुरानी भेजी एंट्री से पहले वापसी कटेगी।</p>
+ ${rows.map(r=>`<div class="item"><b>${esc(r.name)}</b><div class="small">कुल भेजा ${r.sent} • वापस ${r.returned} • बाकी <b>${r.remaining}</b></div></div>`).join('')||'<p class="small">अभी सामान नहीं भेजा गया है।</p>'}
+ <label>वापस आया सामान</label><select data-group-item="${esc(c.id)}"><option value="">सामान चुनें</option>${rows.map(r=>`<option value="${esc(r.name)}">${esc(r.name)} — बाकी ${r.remaining}</option>`).join('')}</select>
+ <div class="row"><div><label>वापस आई मात्रा</label><input type="number" min="1" step="1" inputmode="numeric" data-group-qty="${esc(c.id)}" placeholder="नग"></div><div><label>वापसी की तारीख</label><input type="date" max="${todayISO()}" value="${todayISO()}" data-group-date="${esc(c.id)}"></div></div>
+ <label>नोट (वैकल्पिक)</label><input data-group-note="${esc(c.id)}" placeholder="नोट">
+ <button class="primary" data-group-return="${esc(c.id)}">वापसी सेव करें</button>
+ ${extra.length?`<div class="item"><b>अतिरिक्त वापस आया सामान</b>${extra.map(r=>`<div class="small">${esc(r.itemName)} • ${Number(r.qty)||0} नग • ${esc(r.date)} ${r.note?'• '+esc(r.note):''}</div>`).join('')}</div>`:''}</div>`;
+}
 function renderCustomerService(){
   renderServiceItemOptions();
   const select=$('serviceCustomerSelect'),keep=select.value;
@@ -634,8 +647,11 @@ function renderCustomerService(){
     const logs=sum.logs.sort((a,b)=>String(b.outDate||'').localeCompare(String(a.outDate||'')));
     const cards=logs.map(e=>{
       const calc=serviceEntryCalc(e),returned=calc.returned,remaining=calc.remaining;
-      return `<div class="service-entry-card">
-        <div class="top"><b>${esc(e.itemName||'सामान')} — भेजे ${Number(e.outQty)||0}</b><span class="pill">${esc(e.outDate||'')}</span></div>
+      return `<details class="service-entry-card" style="margin:6px 0;padding:10px 12px">
+        <summary style="cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:8px;list-style:none;font-weight:600">
+          <span>▸ ${esc(e.itemName||'सामान')} — ${Number(e.outQty)||0} नग</span><span class="pill">${esc(e.outDate||'')}</span>
+        </summary>
+        <div style="margin-top:10px">
         <div class="small">${e.note?'नोट: '+esc(e.note):'भेजने की एंट्री'}</div>
         <div class="rent-stats" style="grid-template-columns:repeat(2,1fr)">
           <div class="rent-stat"><span class="small">भेजे</span><b>${Number(e.outQty)||0}</b></div>
@@ -645,14 +661,9 @@ function renderCustomerService(){
         </div>
         <div class="mutedbox small">${calc.daily?`किराया अब तक: <b class="price">${serviceMoney(calc.totalRent)}</b> • ${calc.days} दिन • ${calc.unitsDays} मात्रा-दिन`:'दैनिक रेट सेव नहीं है'}</div>
         ${(e.returns||[]).length?`<div class="service-return"><b>वापसी का इतिहास</b>${e.returns.map(r=>`<div class="small">${esc(r.date||'')} • ${Number(r.qty)||0} नग${r.note?' • '+esc(r.note):''}</div>`).join('')}</div>`:''}
-        ${remaining>0?`<div class="service-return"><b>सामान वापस दर्ज करें</b>
-          <div class="row"><div><label>वापस आया सामान</label><input data-ret-item="${esc(e.id)}" value="${esc(e.itemName||'')}" placeholder="सामान का नाम"></div>
-          <div><label>वापस कितनी मात्रा?</label><input data-ret-qty="${esc(e.id)}" type="number" min="1" max="${remaining}" step="1" placeholder="अधिकतम ${remaining}"></div></div>
-          <label>वापसी की तारीख</label><input data-ret-date="${esc(e.id)}" type="date" value="${todayISO()}">
-          <label>नोट (वैकल्पिक)</label><input data-ret-note="${esc(e.id)}" placeholder="जैसे 10 प्लेट लौटे">
-          <button class="primary" data-ret-save="${esc(e.id)}">वापसी सेव करें</button>
-        </div>`:`<p class="small success">इस एंट्री का पूरा सामान वापस आ गया।</p>`}
-      </div>`;
+        <p class="small">वापसी ऊपर दिए गए एक ही कॉलम से दर्ज करें।</p>
+        </div>
+      </details>`;
     }).join('');
 
     const paymentList=(sum.payments||[]).slice().sort((a,b)=>String(b.date||'').localeCompare(String(a.date||'')))
@@ -701,6 +712,7 @@ function renderCustomerService(){
       </div>
       ${!c.phone?'<p class="small error">WhatsApp भेजने के लिए मोबाइल नंबर जरूरी है।</p>':''}
 
+      ${serviceReturnPanel(c,logs)}
       <h3 style="margin:14px 0 8px;font-size:14px">सामान की एंट्री</h3>
       ${cards||'<p class="small">इस ग्राहक की अभी कोई सामान एंट्री नहीं है।</p>'}
     </div>`;
@@ -770,29 +782,30 @@ function renderCustomerService(){
     catch(err){btn.disabled=false;alert('डिलीट पूरा नहीं हो पाया: '+err.message+'। कुछ पुराने रिकॉर्ड बाकी हो सकते हैं; कृपया खाता दोबारा जाँचें।');}
   });
 
-  // Return save handlers
-  $('serviceCustomerList').querySelectorAll('[data-ret-save]').forEach(btn=>btn.onclick=async()=>{
-    const id=btn.dataset.retSave,e=serviceEntries.find(x=>x.id===id);if(!e)return;
-    const itemName=document.querySelector(`[data-ret-item="${id}"]`).value.trim();
-    const qty=Number(document.querySelector(`[data-ret-qty="${id}"]`).value);
-    const date=document.querySelector(`[data-ret-date="${id}"]`).value;
-    const note=document.querySelector(`[data-ret-note="${id}"]`).value.trim();
-    const returned=(e.returns||[]).reduce((a,r)=>a+(Number(r.qty)||0),0);
-    const remaining=(Number(e.outQty)||0)-returned;
-    if(!itemName||!Number.isInteger(qty)||qty<1||qty>remaining||!date||date<e.outDate||date>todayISO()){
-      alert(`वापसी की सही जानकारी भरें। अधिकतम ${remaining} नग वापस दर्ज हो सकते हैं।`);return;
+  // One consolidated return form per customer.
+  $('serviceCustomerList').querySelectorAll('[data-group-return]').forEach(btn=>btn.onclick=async()=>{
+    const cid=btn.dataset.groupReturn,c=serviceCustomers.find(x=>x.id===cid);if(!c)return;
+    const field=k=>document.querySelector(`[data-group-${k}="${cid}"]`);
+    const item=field('item').value,qty=Number(field('qty').value),date=field('date').value,note=field('note').value.trim();
+    if(!item||!Number.isInteger(qty)||qty<1||!date||date>todayISO()){alert('सामान, सही मात्रा और तारीख भरें।');return;}
+    const all=serviceEntries.filter(e=>e.customerId===cid&&e.itemName===item&&e.outDate&&e.outDate<=date).sort((a,b)=>String(a.outDate).localeCompare(String(b.outDate))||String(a.createdAt||'').localeCompare(String(b.createdAt||''))||a.id.localeCompare(b.id));
+    let left=qty;const allocations=[];
+    for(const e of all){const remaining=serviceEntryCalc(e).remaining;if(remaining<=0)continue;
+      // Do not allocate a backdated return before an existing later return.
+      if((e.returns||[]).some(r=>r.date>date)){alert('इस सामान की बाद की वापसी पहले से दर्ज है। पहले तारीख जाँचें।');return;}
+      const take=Math.min(left,remaining);if(take>0){allocations.push({e,take});left-=take;}if(!left)break;
     }
-    const record={id:serviceId(),itemName,qty,date,note,createdAt:new Date().toISOString()};
-    const updated=[...(e.returns||[]),record];
+    if(left>0&&!confirm(`${left} नग अतिरिक्त हैं। इन्हें अलग अतिरिक्त वापसी रिकॉर्ड में रखें?`))return;
     btn.disabled=true;
     try{
-      await updateDoc(doc(db,'serviceEntries',id),{returns:updated,updatedAt:serverTimestamp()});
-      e.returns=updated;
-      // refresh share if exists
-      const cust=serviceCustomers.find(x=>x.id===e.customerId);
-      if(cust?.shareToken){try{await setDoc(doc(db,'serviceShares',cust.shareToken),serviceSharePayload(cust));}catch(_){}}
-      renderCustomerService();
-      alert('सामान वापसी सेव हो गई।');
+      const batch=writeBatch(db),rid=serviceId(),stamp=new Date().toISOString();
+      for(const {e,take} of allocations){const record={id:rid,itemName:item,qty:take,date,note,createdAt:stamp};batch.update(doc(db,'serviceEntries',e.id),{returns:arrayUnion(record),updatedAt:serverTimestamp()});}
+      if(left>0)batch.update(doc(db,'serviceCustomers',cid),{extraReturns:arrayUnion({id:rid,itemName:item,qty:left,date,note,createdAt:stamp}),updatedAt:serverTimestamp()});
+      await batch.commit();
+      for(const {e,take} of allocations)e.returns=[...(e.returns||[]),{id:rid,itemName:item,qty:take,date,note,createdAt:stamp}];
+      if(left>0)c.extraReturns=[...(c.extraReturns||[]),{id:rid,itemName:item,qty:left,date,note,createdAt:stamp}];
+      if(c.shareToken){try{await setDoc(doc(db,'serviceShares',c.shareToken),serviceSharePayload(c));}catch(_){}}
+      renderCustomerService();renderDashboard();alert('वापसी सेव हो गई।'+(left?' अतिरिक्त '+left+' नग अलग दर्ज हुए।':''));
     }catch(err){alert('वापसी सेव नहीं हुई: '+err.message);btn.disabled=false;}
   });
 
