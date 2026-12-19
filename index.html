@@ -838,10 +838,17 @@ function renderCustomerService(){
     const item=field('item').value,qty=Number(field('qty').value),date=field('date').value,note=field('note').value.trim();
     if(!item||!Number.isInteger(qty)||qty<1||!date||date>todayISO()){alert('सामान, सही मात्रा और तारीख भरें।');return;}
     const all=serviceEntries.filter(e=>e.customerId===cid&&e.itemName===item&&e.outDate&&e.outDate<=date).sort((a,b)=>String(a.outDate).localeCompare(String(b.outDate))||String(a.createdAt||'').localeCompare(String(b.createdAt||''))||a.id.localeCompare(b.id));
+    const later=[];
+    for(const e of serviceEntries.filter(e=>e.customerId===cid&&e.itemName===item)){
+      for(const r of (Array.isArray(e.returns)?e.returns:[]))if(r.date&&r.date>date)later.push(r.date);
+    }
+    for(const r of (Array.isArray(c.extraReturns)?c.extraReturns:[]))if(r.itemName===item&&r.date&&r.date>date)later.push(r.date);
+    if(later.length){
+      const dates=[...new Set(later)].sort().slice(0,5).join(', ');
+      if(!confirm('इस सामान की बाद की तारीख की वापसी पहले से दर्ज है: '+dates+'।\nएक बार तारीख और एंट्री जाँच लें।\nOK = फिर भी सेव करें, Cancel = वापस जाकर जाँचें।'))return;
+    }
     let left=qty;const allocations=[];
     for(const e of all){const remaining=serviceEntryCalc(e).remaining;if(remaining<=0)continue;
-      // Do not allocate a backdated return before an existing later return.
-      if((e.returns||[]).some(r=>r.date>date)){alert('इस सामान की बाद की वापसी पहले से दर्ज है। पहले तारीख जाँचें।');return;}
       const take=Math.min(left,remaining);if(take>0){allocations.push({e,take});left-=take;}if(!left)break;
     }
     if(left>0&&!confirm(`${left} नग अतिरिक्त हैं। इन्हें अलग अतिरिक्त वापसी रिकॉर्ड में रखें?`))return;
