@@ -320,7 +320,7 @@ main{max-width:900px;padding:14px}
 <script type="module" onerror="document.getElementById('shareStatus').textContent='Firebase लाइब्रेरी लोड नहीं हुई';document.getElementById('sharedLedger').textContent='इंटरनेट या Firebase CDN से कनेक्शन नहीं बन पाया। Chrome में इंटरनेट जाँचकर फिर खोलें।'">
 import{initializeApp}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import{getAuth,signInWithEmailAndPassword,sendPasswordResetEmail,onAuthStateChanged,signOut}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import{getFirestore,doc,getDoc,setDoc,collection,addDoc,getDocs,query,orderBy,serverTimestamp,updateDoc,deleteDoc,arrayUnion,arrayRemove,writeBatch}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import{getFirestore,doc,getDoc,setDoc,collection,addDoc,getDocs,query,orderBy,serverTimestamp,updateDoc,deleteDoc,arrayUnion,arrayRemove,writeBatch,onSnapshot}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 const firebaseConfig={apiKey:"AIzaSyALeScZHlV3X9qhpApNTB50bZNBadLFPkI",authDomain:"krishna-shuttering-store.firebaseapp.com",projectId:"krishna-shuttering-store",storageBucket:"krishna-shuttering-store.firebasestorage.app",messagingSenderId:"624599742830",appId:"1:624599742830:web:5a4c9e9b81ce49b85ea97f",measurementId:"G-BFLBLSQCF2"};
 const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app),$=id=>document.getElementById(id);
 const initialRates=[
@@ -445,7 +445,7 @@ async function loadOwner(){
  const activeServiceCustomers=serviceCustomers.filter(c=>!c.archived);
  if(!selectedCustomerId&&activeServiceCustomers.length)selectedCustomerId=activeServiceCustomers[0].id;
  if(selectedCustomerId&&!activeServiceCustomers.some(c=>c.id===selectedCustomerId))selectedCustomerId=activeServiceCustomers[0]?.id||'';
- renderOwner();renderPublic();renderCustomerControls();renderEntries();renderInventory();renderDashboard();renderCustomerService();
+ renderOwner();renderPublic();renderCustomerControls();renderEntries();renderInventory();renderCash();renderDashboard();renderCustomerService();
 }
 
 function inventoryId(){return crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random().toString(16).slice(2)}
@@ -480,17 +480,19 @@ $('invDate').value=$('invReduceDate').value=todayISO();
 $('invAddBtn').onclick=async()=>{
  const name=$('invName').value.trim(),size=normalizeInventorySize($('invName').value.trim(),$('invSize').value.trim()),qty=Number($('invQty').value),date=$('invDate').value,note=$('invNote').value.trim();
  if(!name||!size||!Number.isInteger(qty)||qty<1||!date||date>todayISO()){alert('सामान का नाम, साइज, सही संख्या और तारीख भरें।');return;}
+ const beforeItems=inventoryItems.map(x=>({...x})),beforeMoves=[...inventoryMovements];
  const existing=inventoryItems.find(x=>String(x.name).trim().toLocaleLowerCase('hi')===name.toLocaleLowerCase('hi')&&String(x.size||'').trim().toLocaleLowerCase('hi')===size.toLocaleLowerCase('hi'));
  if(existing)existing.qty=(Number(existing.qty)||0)+qty;else inventoryItems.push({id:inventoryId(),name,size,qty});
  inventoryMovements.push({id:inventoryId(),type:'in',itemId:existing?.id||inventoryItems[inventoryItems.length-1].id,label:inventoryLabel(existing||inventoryItems[inventoryItems.length-1]),qty,date,note,createdAt:new Date().toISOString()});
- try{$('invAddBtn').disabled=true;await saveInventory();$('invName').value=$('invSize').value=$('invQty').value=$('invNote').value='';renderInventory();alert('सामान स्टॉक में सेव हो गया।');}catch(e){alert('सामान सेव नहीं हुआ: '+e.message)}finally{$('invAddBtn').disabled=false;}
+ try{$('invAddBtn').disabled=true;await saveInventory();$('invName').value=$('invSize').value=$('invQty').value=$('invNote').value='';renderInventory();alert('सामान स्टॉक में सेव हो गया।');}catch(e){inventoryItems=beforeItems;inventoryMovements=beforeMoves;renderInventory();alert('सामान सेव नहीं हुआ: '+e.message)}finally{$('invAddBtn').disabled=false;}
 };
 $('invReduceBtn').onclick=async()=>{
  const id=$('invAdjustItem').value,qty=Number($('invReduceQty').value),date=$('invReduceDate').value,note=$('invReduceNote').value.trim(),item=inventoryItems.find(x=>x.id===id);
  if(!item||!Number.isInteger(qty)||qty<1||!date||date>todayISO()||!note){alert('सामान, घटाने की सही संख्या, तारीख और कारण भरें।');return;}
  if(qty>Number(item.qty)){alert(`इतना स्टॉक उपलब्ध नहीं है। अभी ${item.qty} नग दर्ज हैं।`);return;}
+ const beforeItems=inventoryItems.map(x=>({...x})),beforeMoves=[...inventoryMovements];
  item.qty=Number(item.qty)-qty;inventoryMovements.push({id:inventoryId(),type:'out',itemId:item.id,label:inventoryLabel(item),qty,date,note,createdAt:new Date().toISOString()});
- try{$('invReduceBtn').disabled=true;await saveInventory();$('invReduceQty').value=$('invReduceNote').value='';renderInventory();alert('स्टॉक कम करने की एंट्री सेव हो गई।');}catch(e){alert('बदलाव सेव नहीं हुआ: '+e.message)}finally{$('invReduceBtn').disabled=false;}
+ try{$('invReduceBtn').disabled=true;await saveInventory();$('invReduceQty').value=$('invReduceNote').value='';renderInventory();alert('स्टॉक कम करने की एंट्री सेव हो गई।');}catch(e){inventoryItems=beforeItems;inventoryMovements=beforeMoves;renderInventory();alert('बदलाव सेव नहीं हुआ: '+e.message)}finally{$('invReduceBtn').disabled=false;}
 };
 
 function serviceId(){return crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random().toString(16).slice(2)}
@@ -1032,6 +1034,7 @@ $('serviceSaveDispatch').onclick=async()=>{
   serviceEntries.push({id:ref.id,...data});
   $('serviceItemName').value=$('serviceSize').value=$('serviceOutQty').value=$('serviceOutNote').value='';
   $('serviceEntryMsg').textContent='✓ एंट्री ऑनलाइन सेव हो गई।';
+  renderDashboard();
   const daily=$('serviceDailyWA');daily.hidden=false;daily.onclick=()=>{const wa=serviceDailyWhatsApp(customer,outDate);if(wa)window.open(wa,'_blank');else alert('ग्राहक का मोबाइल नंबर जाँचें।');};
   renderCustomerService();
  }catch(e){$('serviceEntryMsg').textContent='एंट्री सेव नहीं हुई: '+e.message;}
@@ -1212,10 +1215,10 @@ function renderCash(){
  $('cashTotalIn').textContent=money(totals.incoming);$('cashTotalOut').textContent=money(totals.outgoing);$('cashBalance').textContent=money(balance);
  const month=$('cashMonth').value||todayISO().slice(0,7),m=cashTotals(cashTransactions.filter(x=>(x.date||'').slice(0,7)===month));$('cashMonthSummary').textContent=money(m.incoming)+' / '+money(m.outgoing);
  $('cashMonthDetails').innerHTML=`<b>${esc(month)}</b><p>इस महीने कुल आया: <b class="success">${money(m.incoming)}</b></p><p>इस महीने कुल खर्च: <b class="error">${money(m.outgoing)}</b></p><p>इस महीने का शुद्ध फर्क: <b>${money(m.incoming-m.outgoing)}</b></p>`;
- let run=cashOpeningBalance;const ordered=[...cashTransactions].sort((a,b)=>(a.date||'').localeCompare(b.date||'')||(a.createdAt||'').localeCompare(b.createdAt||''));const visibleHistory=ordered.filter(x=>!x.linkedPaymentId);
+ let run=cashOpeningBalance;const ordered=[...cashTransactions].sort((a,b)=>(a.date||'').localeCompare(b.date||'')||(a.createdAt||'').localeCompare(b.createdAt||''));const visibleHistory=ordered;
  $('cashHistory').innerHTML=visibleHistory.length?visibleHistory.slice().reverse().map(x=>{const linked=!!x.linkedPaymentId;return `<div class="item"><div class="top"><b>${x.type==='in'?'पैसा आया':'पैसा खर्च'} • ${money(x.amount)}</b><span class="small">${esc(x.date||'')}</span></div><div>${esc(x.type==='in'?(x.from||'नाम नहीं लिखा'):(x.note||'खर्च'))}${x.note&&x.type==='in'?' • '+esc(x.note):''}</div><div class="small">${linked?'ग्राहक भुगतान का सुरक्षित रिकॉर्ड — ग्राहक खाता डिलीट होने पर भी सुरक्षित रहेगा।':'एंट्री सेव है'}</div>${linked?'<button type="button" data-cash-toggle="'+esc(x.id)+'">भुगतान का विवरण देखें</button><div class="mutedbox" data-cash-details="'+esc(x.id)+'" hidden><b>भुगतान का पूरा विवरण</b><p>ग्राहक का नाम: '+esc(x.from||'नाम नहीं लिखा')+'</p><p>जमा तारीख: '+esc(x.date||'तारीख उपलब्ध नहीं')+'</p><p>जमा रकम: <b>'+money(x.amount)+'</b></p><p>नोट / भुगतान का माध्यम: '+esc(x.note||'नहीं लिखा')+'</p><p class="small">यह रिकॉर्ड ग्राहक खाता हटने पर भी कैशबुक में सुरक्षित रहेगा।</p></div>':'<button class="danger" data-cash-delete="'+esc(x.id)+'">यह एंट्री हटाएँ</button>'}</div>`}).join(''):'<p class="small">अभी कोई आमदनी या खर्च दर्ज नहीं है।</p>';
  $('cashHistory').querySelectorAll('[data-cash-toggle]').forEach(b=>b.onclick=()=>{const details=b.parentElement.querySelector('[data-cash-details]');if(!details)return;details.hidden=!details.hidden;b.textContent=details.hidden?'भुगतान का विवरण देखें':'विवरण बंद करें';});
- $('cashHistory').querySelectorAll('[data-cash-delete]').forEach(b=>b.onclick=async()=>{if(!confirm('क्या यह आमदनी / खर्च की एंट्री हटानी है?'))return;cashTransactions=cashTransactions.filter(x=>x.id!==b.dataset.cashDelete);await saveCashData();renderCash();});
+ $('cashHistory').querySelectorAll('[data-cash-delete]').forEach(b=>b.onclick=async()=>{if(!confirm('क्या यह आमदनी / खर्च की एंट्री हटानी है?'))return;const previous=cashTransactions;cashTransactions=cashTransactions.filter(x=>x.id!==b.dataset.cashDelete);try{await saveCashData();renderCash();}catch(e){cashTransactions=previous;renderCash();alert('एंट्री नहीं हटी: '+e.message);}});
  renderPaymentHistory();
  renderDashboard();
 }
@@ -1260,6 +1263,7 @@ function renderDashboard(){
  const vals={dashCustomers:active.length,dashRent:money(allRent),dashPaid:money(allPaid),dashDue:money(due),dashIncome:money(cash.incoming),dashExpense:money(cash.outgoing),dashBalance:money(balance),dashStock:stock.toLocaleString('en-IN'),dashWithCustomers:withCustomers.toLocaleString('en-IN')};
  Object.entries(vals).forEach(([id,value])=>{const el=$(id);if(el)el.textContent=value;});
  const date=$('dashboardDate');if(date)date.textContent='आज: '+todayISO().split('-').reverse().join('/');
+ if($('inventoryReconcileBtn')&&$('inventoryReconcileView'))$('inventoryReconcileBtn').onclick();
 }
 function rentSummary(e){
   const qty=Number(e.qty)||0,rate=Number(e.rate??((rates.find(x=>x.name===e.material)||{}).rate))||0;
@@ -1628,7 +1632,47 @@ $('ownerLoginBtn').onclick=()=>{$('ownerLogin').classList.remove('hide');$('emai
 $('loginBtn').onclick=async()=>{$('loginMsg').textContent='लॉगिन हो रहा है…';try{await signInWithEmailAndPassword(auth,$('email').value.trim(),$('password').value);$('loginMsg').textContent=''}catch(e){$('loginMsg').textContent='लॉगिन नहीं हुआ: '+e.message}};
 $('forgotBtn').onclick=async()=>{const email=$('email').value.trim();if(!email){$('loginMsg').textContent='पहले ईमेल पता भरें।';return}try{await sendPasswordResetEmail(auth,email);$('loginMsg').textContent='यदि ईमेल पंजीकृत है, तो रीसेट लिंक भेज दिया गया है। Spam/Junk भी देखें।'}catch(e){$('loginMsg').textContent='रीसेट ईमेल नहीं भेजा जा सका: '+e.message}};
 $('logoutBtn').onclick=()=>signOut(auth);
-if(new URLSearchParams(location.search).has('share')){loadSharedAccount().catch(e=>{console.error('Share page error:',e);$('shareStatus').textContent='हिसाब लोड नहीं हुआ';$('sharedLedger').textContent='ग्राहक का हिसाब लोड नहीं हो पाया। दुकान मालिक से नया शेयर लिंक बनवाएँ।';})}else{onAuthStateChanged(auth,async user=>{if(user){$('authActions').classList.remove('hide');$('ownerLoginBtn').disabled=true;$('logoutBtn').disabled=false;$('ownerLogin').classList.add('hide');$('ownerPanel').classList.remove('hide');$('customerPanel').classList.remove('hide');$('syncState').textContent='डेटा लोड हो रहा है…';try{await resetOldCustomerHistoryOnce();await loadOwner()}catch(e){$('syncState').textContent='डेटा लोड नहीं हुआ: '+e.message}}else{$('authActions').classList.remove('hide');$('ownerLoginBtn').disabled=false;$('logoutBtn').disabled=true;$('ownerPanel').classList.add('hide');$('ownerLogin').classList.add('hide');$('customerPanel').classList.remove('hide');await readPublic()}});}
+// Live owner-view refresh. Never replace a form while it contains an unfinished entry.
+let liveUnsubs=[],liveTimer=null,liveDirty=false,liveBusy=false,liveGeneration=0;
+function stopLiveSync(){liveGeneration++;liveUnsubs.forEach(f=>f());liveUnsubs=[];clearTimeout(liveTimer);liveDirty=false;}
+function liveFormBusy(){
+ const active=document.activeElement;
+ if(active&&/^(INPUT|TEXTAREA|SELECT)$/.test(active.tagName))return true;
+ return [...document.querySelectorAll('#ownerPanel input,#ownerPanel textarea')].some(el=>!el.disabled&&!['file','date','time','hidden','checkbox','radio','button','submit'].includes(el.type)&&el.value&&el.value!==el.defaultValue);
+}
+function scheduleLiveRefresh(){
+ clearTimeout(liveTimer);liveTimer=setTimeout(refreshLiveOwner,1200);
+}
+async function refreshLiveOwner(){
+ if(!liveDirty||!auth.currentUser)return;
+ if(liveBusy||liveFormBusy()){$('syncState').textContent='नया ऑनलाइन बदलाव आया है। एंट्री पूरी होने पर अपडेट होगा।';scheduleLiveRefresh();return;}
+ const gen=liveGeneration;liveBusy=true;liveDirty=false;
+ try{
+  const [r,s,cs,is,sc,se]=await Promise.all([getDoc(doc(db,'store','rates')),getDoc(doc(db,'store','rules')),getDoc(doc(db,'store','cashbook')),getDoc(doc(db,'store','inventory')),getDocs(collection(db,'serviceCustomers')),getDocs(collection(db,'serviceEntries'))]);
+  if(gen!==liveGeneration||!auth.currentUser)return;
+  if(liveFormBusy()){liveDirty=true;return;}
+  if(r.exists()&&Array.isArray(r.data().items))rates=r.data().items;
+  if(s.exists()){rules=Array.isArray(s.data().items)?s.data().items:rules;penalty=s.data().penalty||penalty;}
+  const cash=cs.exists()?cs.data():{},inv=is.exists()?is.data():{};
+  cashTransactions=Array.isArray(cash.transactions)?cash.transactions:[];cashOpeningBalance=Number(cash.openingBalance)||0;
+  inventoryItems=Array.isArray(inv.items)?inv.items:[];inventoryMovements=Array.isArray(inv.movements)?inv.movements:[];
+  serviceCustomers=sc.docs.map(d=>({id:d.id,...d.data()}));serviceEntries=se.docs.map(d=>({id:d.id,...d.data()}));
+  if(!serviceCustomers.some(c=>c.id===selectedCustomerId&&!c.archived))selectedCustomerId=serviceCustomers.find(c=>!c.archived)?.id||'';
+  renderOwner();renderPublic();renderCustomerControls();renderEntries();renderInventory();renderCash();renderDashboard();renderCustomerService();
+  $('syncState').textContent='ऑनलाइन बदलाव अपडेट हो गए।';
+ }catch(e){liveDirty=true;$('syncState').textContent='ऑनलाइन अपडेट नहीं हुआ: '+e.message;}
+ finally{liveBusy=false;if(liveDirty&&gen===liveGeneration)scheduleLiveRefresh();}
+}
+function startLiveSync(){
+ stopLiveSync();
+ const refs=[doc(db,'store','rates'),doc(db,'store','rules'),doc(db,'store','cashbook'),doc(db,'store','inventory'),collection(db,'serviceCustomers'),collection(db,'serviceEntries')];
+ refs.forEach(ref=>{let first=true;const unsub=onSnapshot(ref,{includeMetadataChanges:true},snap=>{
+   if(snap.metadata.hasPendingWrites||snap.metadata.fromCache)return;
+   if(first){first=false;return;}
+   liveDirty=true;scheduleLiveRefresh();
+  },err=>{$('syncState').textContent='लाइव अपडेट उपलब्ध नहीं: '+err.message;});liveUnsubs.push(unsub);});
+}
+if(new URLSearchParams(location.search).has('share')){loadSharedAccount().catch(e=>{console.error('Share page error:',e);$('shareStatus').textContent='हिसाब लोड नहीं हुआ';$('sharedLedger').textContent='ग्राहक का हिसाब लोड नहीं हो पाया। दुकान मालिक से नया शेयर लिंक बनवाएँ।';})}else{onAuthStateChanged(auth,async user=>{if(user){$('authActions').classList.remove('hide');$('ownerLoginBtn').disabled=true;$('logoutBtn').disabled=false;$('ownerLogin').classList.add('hide');$('ownerPanel').classList.remove('hide');$('customerPanel').classList.remove('hide');$('syncState').textContent='डेटा लोड हो रहा है…';try{await resetOldCustomerHistoryOnce();await loadOwner();startLiveSync();}catch(e){$('syncState').textContent='डेटा लोड नहीं हुआ: '+e.message}}else{stopLiveSync();$('authActions').classList.remove('hide');$('ownerLoginBtn').disabled=false;$('logoutBtn').disabled=true;$('ownerPanel').classList.add('hide');$('ownerLogin').classList.add('hide');$('customerPanel').classList.remove('hide');await readPublic()}});}
 let openOwnerPage='';
 // Android/browser Back can restore this page from the back-forward cache.
 // Re-fetch service entries on restore so the latest saved records are shown.
@@ -1654,12 +1698,12 @@ document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{
 $('cashMonth').value=todayISO().slice(0,7);$('cashInDate').value=$('cashOutDate').value=todayISO();
 $('cashMonth').onchange=renderCash;
 $('paymentHistoryToggle').onclick=()=>{const panel=$('paymentHistoryContent');panel.hidden=!panel.hidden;};
-$('saveCashOpening').onclick=async()=>{const v=$('cashOpening').value.trim();if(v===''||!Number.isFinite(Number(v))||Number(v)<0){alert('शुरुआती बैलेंस सही भरें।');return;}cashOpeningBalance=Number(v);try{await saveCashData();renderCash();alert('शुरुआती बैलेंस सेव हो गया।')}catch(e){alert('सेव नहीं हुआ: '+e.message)}};
+$('saveCashOpening').onclick=async()=>{const v=$('cashOpening').value.trim();if(v===''||!Number.isFinite(Number(v))||Number(v)<0){alert('शुरुआती बैलेंस सही भरें।');return;}const previous=cashOpeningBalance;cashOpeningBalance=Number(v);try{await saveCashData();renderCash();alert('शुरुआती बैलेंस सेव हो गया।')}catch(e){cashOpeningBalance=previous;renderCash();alert('सेव नहीं हुआ: '+e.message)}};
 $('clearCashbookBtn').onclick=async()=>{
- if(!confirm('सावधान! कैशबुक की सभी आमदनी/खर्च एंट्री और शुरुआती बैलेंस स्थायी रूप से हट जाएंगे। ग्राहक खातों की पेमेंट सुरक्षित रहेगी। क्या आगे बढ़ें?'))return;
+ if(!confirm('सावधान! कैशबुक की अलग से दर्ज आमदनी/खर्च और शुरुआती बैलेंस हटेंगे। ग्राहक भुगतान के जुड़े रिकॉर्ड सुरक्षित रहेंगे। क्या आगे बढ़ें?'))return;
  if(!confirm('आखिरी पुष्टि: یہ عمل वापस नहीं होगा। क्या आप वाकई पूरा कैशबुक साफ करना चाहते हैं?'))return;
  const oldTransactions=cashTransactions,oldOpening=cashOpeningBalance;
- cashTransactions=[];cashOpeningBalance=0;
+ cashTransactions=oldTransactions.filter(x=>x.linkedPaymentId);cashOpeningBalance=0;
  const btn=$('clearCashbookBtn');btn.disabled=true;
  try{await saveCashData();renderCash();alert('कैशबुक साफ हो गया। ग्राहक खातों की पेमेंट सुरक्षित है।');}
  catch(e){cashTransactions=oldTransactions;cashOpeningBalance=oldOpening;renderCash();alert('कैशबुक साफ नहीं हुआ: '+e.message);}
