@@ -171,7 +171,7 @@ main{max-width:900px;padding:14px}
 <section id="page-customerService" class="panel hide">
  <div class="top"><div><h2 style="margin:0">ग्राहक सेवा</h2><div class="small">पुराने और नए दोनों ग्राहकों का एक ही खाता। सामान भेजने / वापस आने की तारीखवार एंट्री और पूरा इतिहास।</div></div><span class="pill" id="serviceCustomerCount">0 ग्राहक</span></div>
  <div class="mutedbox"><h3 style="margin-top:0">नया ग्राहक जोड़ें</h3><div class="row"><div><label>ग्राहक का नाम</label><input id="serviceNewName" placeholder="ग्राहक का पूरा नाम"></div><div><label>मोबाइल नंबर</label><input id="serviceNewPhone" type="tel" inputmode="numeric" placeholder="मोबाइल नंबर"></div></div><button class="primary" id="serviceAddCustomer">ग्राहक सेव करें</button><p class="small" id="serviceCustomerMsg"></p></div>
- <div class="mutedbox"><h3 style="margin-top:0">ग्राहक को सामान भेजें</h3><label>ग्राहक चुनें</label><select id="serviceCustomerSelect"><option value="">पहले ग्राहक जोड़ें</option></select><label>किस तारीख को सामान भेजा?</label><input id="serviceOutDate" type="date"><div class="row"><div><label>रेट लिस्ट से सामान चुनें</label><select id="serviceItemName"><option value="">सामान चुनें</option></select></div><div><label>कितनी मात्रा भेजी?</label><input id="serviceOutQty" type="number" min="1" step="1" inputmode="numeric" placeholder="नग / संख्या"></div></div><div class="mutedbox small" id="serviceRatePreview">सामान चुनने पर उसका तय रेट यहाँ दिखेगा।</div><label>नोट (वैकल्पिक)</label><input id="serviceOutNote" placeholder="जैसे साइट / गाड़ी / अन्य जानकारी"><button class="primary" id="serviceSaveDispatch">सामान भेजने की एंट्री सेव करें</button><p class="small" id="serviceEntryMsg"></p><button type="button" class="primary" id="serviceDailyWA" hidden>इस तारीख का WhatsApp मैसेज भेजें</button></div>
+ <div class="mutedbox"><h3 style="margin-top:0">ग्राहक को सामान भेजें</h3><label>ग्राहक चुनें</label><select id="serviceCustomerSelect"><option value="">पहले ग्राहक जोड़ें</option></select><label>किस तारीख को सामान भेजा?</label><input id="serviceOutDate" type="date"><div class="row"><div><label>रेट लिस्ट से सामान चुनें</label><select id="serviceItemName"><option value="">सामान चुनें</option></select></div><div><label>साइज / लंबाई</label><input id="serviceSize" list="serviceSizeOptions" placeholder="जैसे 3×2 या 10 फुट"><datalist id="serviceSizeOptions"></datalist></div><div><label>कितनी मात्रा भेजी?</label><input id="serviceOutQty" type="number" min="1" step="1" inputmode="numeric" placeholder="नग / संख्या"></div></div><div class="mutedbox small" id="serviceRatePreview">सामान चुनने पर उसका तय रेट यहाँ दिखेगा।</div><label>नोट (वैकल्पिक)</label><input id="serviceOutNote" placeholder="जैसे साइट / गाड़ी / अन्य जानकारी"><button class="primary" id="serviceSaveDispatch">सामान भेजने की एंट्री सेव करें</button><p class="small" id="serviceEntryMsg"></p><button type="button" class="primary" id="serviceDailyWA" hidden>इस तारीख का WhatsApp मैसेज भेजें</button></div>
  <div class="top"><h3 style="margin:8px 0">ग्राहकों के खाते और पूरी एंट्री लिस्ट</h3><input id="serviceSearch" placeholder="ग्राहक का नाम / मोबाइल खोजें" style="max-width:230px"></div><div id="serviceCustomerList"></div>
 </section>
 
@@ -220,10 +220,10 @@ main{max-width:900px;padding:14px}
 </section>
 <section id="page-inventory" class="panel hide">
 <h2>मेरा स्टॉक / सामान</h2>
-<p class="small">यह आपका अलग मैन्युअल स्टॉक रजिस्टर है। हर सामान और साइज की संख्या अलग रहेगी। एक ही नाम और साइज दोबारा जोड़ने पर पुरानी संख्या में जुड़ जाएगा। तारीख सहित हर बढ़ोतरी और कमी का इतिहास सेव होगा।</p>
+<p class="small">यहाँ अपना कुल सामान (दुकान और ग्राहकों के पास, दोनों मिलाकर) साइज के हिसाब से दर्ज करें। एक ही नाम और साइज दोबारा जोड़ने पर संख्या जुड़ जाएगी। ग्राहक को देने या वापस लेने पर कुल मालिकाना स्टॉक अपने-आप नहीं बदलता।</p>
 <div class="rent-stats" style="grid-template-columns:repeat(2,1fr)"><div class="rent-stat"><span class="small">कुल सामान की किस्में</span><b id="inventoryKinds">0</b></div><div class="rent-stat"><span class="small">कुल नग / संख्या</span><b id="inventoryTotal">0</b></div></div>
 <div class="mutedbox"><h3 style="margin-top:0">नया सामान जोड़ें / खरीदा हुआ सामान चढ़ाएँ</h3>
-<div class="row"><div><label>सामान का नाम</label><input id="invName" placeholder="जैसे प्लेट, गाटर, बल्लि"></div><div><label>साइज</label><input id="invSize" placeholder="जैसे 3×2 फुट, 10 फुट"></div></div>
+<div class="row"><div><label>सामान का नाम</label><input id="invName" list="invNameOptions" placeholder="जैसे प्लेट, गाटर, बल्ली"><datalist id="invNameOptions"></datalist></div><div><label>साइज</label><input id="invSize" list="invSizeOptions" placeholder="जैसे 3×2 या 10 फुट"><datalist id="invSizeOptions"></datalist></div></div>
 <div class="row"><div><label>कितनी संख्या जोड़नी है?</label><input id="invQty" type="number" min="1" step="1" inputmode="numeric" placeholder="जैसे 100"></div><div><label>किस तारीख को सामान जोड़ा / खरीदा?</label><input id="invDate" type="date"></div></div>
 <label>नोट (वैकल्पिक)</label><input id="invNote" placeholder="जैसे शुरुआती स्टॉक / नई खरीदारी">
 <button class="primary" id="invAddBtn">सामान स्टॉक में जोड़ें</button></div>
@@ -232,7 +232,7 @@ main{max-width:900px;padding:14px}
 <div class="row"><div><label>कितनी संख्या घटानी है?</label><input id="invReduceQty" type="number" min="1" step="1" inputmode="numeric" placeholder="संख्या"></div><div><label>किस तारीख को सामान कम हुआ?</label><input id="invReduceDate" type="date"></div></div>
 <label>कारण</label><input id="invReduceNote" placeholder="जैसे टूट गया / बेच दिया / गुम">
 <button class="primary" id="invReduceBtn">स्टॉक कम करें</button></div>
-<div class="mutedbox"><h3 style="margin-top:0">स्टॉक मिलान / Reconciliation</h3><p class="small">ऐप के हिसाब से दुकान में मौजूद स्टॉक + ग्राहकों के पास बाकी सामान का मिलान दिखेगा। यह अपने-आप स्टॉक नहीं बदलेगा।</p><button id="inventoryReconcileBtn">स्टॉक का पूरा मिलान करें</button><div id="inventoryReconcileView"></div></div><h3>मेरा पूरा सामान</h3><div id="inventoryList"></div>
+<div class="mutedbox"><h3 style="margin-top:0">स्टॉक मिलान / Reconciliation</h3><p class="small">ऐप के हिसाब से कुल मालिकाना स्टॉक में से ग्राहकों के पास बाकी सामान घटाकर दुकान में अनुमानित शेष दिखेगा। यह अपने-आप स्टॉक नहीं बदलेगा।</p><button id="inventoryReconcileBtn">स्टॉक का पूरा मिलान करें</button><div id="inventoryReconcileView"></div></div><h3>मेरा पूरा सामान</h3><div id="inventoryList"></div>
 <h3>सामान जोड़ने / घटाने का इतिहास</h3><div id="inventoryHistory"></div>
 </section>
 <section id="page-backup" class="panel hide">
@@ -453,15 +453,33 @@ function inventoryLabel(x){return `${x.name}${x.size?` • ${x.size}`:''}`}
 function renderInventory(){
  const total=inventoryItems.reduce((a,x)=>a+(Number(x.qty)||0),0);
  $('inventoryKinds').textContent=inventoryItems.length;$('inventoryTotal').textContent=total.toLocaleString('en-IN');
- $('inventoryList').innerHTML=inventoryItems.length?`<div class="gridline"><table><thead><tr><th>सामान</th><th>साइज</th><th>कुल संख्या</th></tr></thead><tbody>${inventoryItems.map(x=>`<tr><td>${esc(x.name)}</td><td>${esc(x.size||'—')}</td><td><b>${Number(x.qty)||0}</b></td></tr>`).join('')}</tbody></table></div>`:'<p class="small">अभी कोई सामान नहीं जोड़ा गया। ऊपर से पहला सामान जोड़ें।</p>';
+ $('inventoryList').innerHTML=inventoryItems.length?`<div class="gridline"><table><thead><tr><th>सामान</th><th>साइज</th><th>कुल संख्या</th><th>साइज सुधारें</th></tr></thead><tbody>${inventoryItems.map(x=>`<tr><td>${esc(x.name)}</td><td>${esc(x.size||'साइज बाकी')}</td><td><b>${Number(x.qty)||0}</b></td><td><button type="button" class="invSizeEdit" data-id="${esc(x.id)}">साइज डालें</button></td></tr>`).join('')}</tbody></table></div>`:'<p class="small">अभी कोई सामान नहीं जोड़ा गया। ऊपर से पहला सामान जोड़ें।</p>';
  $('invAdjustItem').innerHTML='<option value="">सामान चुनें</option>'+inventoryItems.map(x=>`<option value="${esc(x.id)}">${esc(inventoryLabel(x))} — ${Number(x.qty)||0} नग</option>`).join('');
  $('inventoryHistory').innerHTML=inventoryMovements.length?[...inventoryMovements].map((m,i)=>({...m,_i:i})).sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))||b._i-a._i).map(m=>`<div class="item"><div class="top"><b>${m.type==='in'?'स्टॉक बढ़ा':'स्टॉक घटा'} • ${m.type==='in'?'+':'−'}${Number(m.qty)||0}</b><span class="small">${esc(m.date||'')}</span></div><div>${esc(m.label||'सामान')}${m.note?' • '+esc(m.note):''}</div></div>`).join(''):'<p class="small">अभी कोई बदलाव दर्ज नहीं है।</p>'; renderDashboard();
 }
+// पुराने स्टॉक को बिना कुल संख्या बदले अलग-अलग साइज में बाँटें।
+$('inventoryList').addEventListener('click',async e=>{
+ const btn=e.target.closest('.invSizeEdit');if(!btn)return;
+ const item=inventoryItems.find(x=>String(x.id)===btn.dataset.id);if(!item)return;
+ const available=Number(item.qty)||0;if(available<1){alert('इस एंट्री में कोई नग बाकी नहीं है।');return;}
+ const raw=prompt(item.name+' का साइज लिखें (जैसे 3×2 या 10 फुट):',item.size||'');if(raw===null)return;
+ const size=normalizeInventorySize(item.name,raw);if(!size){alert('साइज लिखना जरूरी है।');return;}
+ const q=prompt('कुल '+available+' नग में से इस साइज के कितने नग हैं?',String(available));if(q===null)return;
+ const qty=Number(q);if(!Number.isInteger(qty)||qty<1||qty>available){alert('सही संख्या भरें।');return;}
+ const before=inventoryItems.map(x=>({...x}));
+ const target=inventoryItems.find(x=>x!==item&&String(x.name||'').trim().toLowerCase()===String(item.name||'').trim().toLowerCase()&&String(x.size||'').trim().toLowerCase()===size.toLowerCase());
+ if(target){target.qty=(Number(target.qty)||0)+qty;item.qty=available-qty;if(!item.qty)inventoryItems=inventoryItems.filter(x=>x!==item);}
+ else if(qty===available){item.size=size;}
+ else{item.qty=available-qty;inventoryItems.push({...item,id:inventoryId(),size,qty});}
+ btn.disabled=true;
+ try{await saveInventory();renderInventory();alert('साइज सेव हो गया। कुल स्टॉक की संख्या नहीं बदली।');}
+ catch(err){inventoryItems=before;renderInventory();alert('साइज सेव नहीं हुआ: '+err.message);}
+});
 async function saveInventory(){await setDoc(doc(db,'store','inventory'),{items:inventoryItems,movements:inventoryMovements,updatedAt:serverTimestamp()});}
 $('invDate').value=$('invReduceDate').value=todayISO();
 $('invAddBtn').onclick=async()=>{
- const name=$('invName').value.trim(),size=$('invSize').value.trim(),qty=Number($('invQty').value),date=$('invDate').value,note=$('invNote').value.trim();
- if(!name||!Number.isInteger(qty)||qty<1||!date||date>todayISO()){alert('सामान का नाम, सही संख्या और तारीख भरें।');return;}
+ const name=$('invName').value.trim(),size=normalizeInventorySize($('invName').value.trim(),$('invSize').value.trim()),qty=Number($('invQty').value),date=$('invDate').value,note=$('invNote').value.trim();
+ if(!name||!size||!Number.isInteger(qty)||qty<1||!date||date>todayISO()){alert('सामान का नाम, साइज, सही संख्या और तारीख भरें।');return;}
  const existing=inventoryItems.find(x=>String(x.name).trim().toLocaleLowerCase('hi')===name.toLocaleLowerCase('hi')&&String(x.size||'').trim().toLocaleLowerCase('hi')===size.toLocaleLowerCase('hi'));
  if(existing)existing.qty=(Number(existing.qty)||0)+qty;else inventoryItems.push({id:inventoryId(),name,size,qty});
  inventoryMovements.push({id:inventoryId(),type:'in',itemId:existing?.id||inventoryItems[inventoryItems.length-1].id,label:inventoryLabel(existing||inventoryItems[inventoryItems.length-1]),qty,date,note,createdAt:new Date().toISOString()});
@@ -504,6 +522,7 @@ function renderServiceItemOptions(){
  const el=$('serviceItemName'),keep=el.value;
  el.innerHTML='<option value="">सामान चुनें</option>'+rates.map(x=>`<option value="${esc(x.name)}">${esc(x.name)} — ₹${esc(x.rate)} (${esc(x.unit||'रेट')})</option>`).join('');
  if(rates.some(x=>x.name===keep))el.value=keep;
+ updateSizeOptions();
  updateServiceRatePreview();
 }
 function updateServiceRatePreview(){
@@ -998,21 +1017,33 @@ $('serviceSaveDispatch').onclick=async()=>{
  if(!customer||!rateItem||!Number.isInteger(outQty)||outQty<1||!outDate||outDate>todayISO()){alert('ग्राहक, रेट लिस्ट से सामान, सही मात्रा और तारीख भरें।');return;}
  const isDaily=/प्रतिदिन|प्रति.*दिन/i.test(String(rateItem.unit||''));
  if(!isDaily){alert('इस सामान की रेट लिस्ट में प्रतिदिन वाला रेट नहीं है। दैनिक किराया निकालने के लिए पहले दुकान सेटिंग में इसका रेट प्रति नग प्रतिदिन सेट करें।');return;}
- const data={customerId:customer.id,customerName:customer.name,customerPhone:customer.phone||'',itemName,outQty,outDate,note,rate:Number(rateItem.rate),rateUnit:rateItem.unit||'',returns:[],createdAt:new Date().toISOString()};const btn=$('serviceSaveDispatch');btn.disabled=true;
+ const size=$('serviceSize').value.trim();
+ if(!size && /प्लेट|गाटर|गटर|बल्लि|बल्ली|फट्टा|बर्गर|बर्गा|चादर|फरमा/.test(itemName)){alert('कृपया सामान का साइज भरें।');return;}
+ const normalized=size.replace(/\s*[xX×*]\s*/g,'×').replace(/\s*(?:फुट|फीट|ft|feet)\s*$/i,'').trim();
+ const isPlate=/प्लेट/.test(itemName);
+ const sizeLabel=normalized?(isPlate?normalized:normalized+' फुट'):'';
+ const fullName=itemName+(sizeLabel?' • '+sizeLabel:'');
+ const data={customerId:customer.id,customerName:customer.name,customerPhone:customer.phone||'',itemName:fullName,baseItemName:itemName,size:sizeLabel,outQty,outDate,note,rate:Number(rateItem.rate),rateUnit:rateItem.unit||'',returns:[],createdAt:new Date().toISOString()};const btn=$('serviceSaveDispatch');btn.disabled=true;
  try{
   const ref=await addDoc(collection(db,'serviceEntries'),data);
   // Firestore confirms the write before the form is cleared. Keep the saved
   // document in the in-memory list so it remains visible when changing tabs.
   serviceEntries=serviceEntries.filter(x=>x.id!==ref.id);
   serviceEntries.push({id:ref.id,...data});
-  $('serviceItemName').value=$('serviceOutQty').value=$('serviceOutNote').value='';
+  $('serviceItemName').value=$('serviceSize').value=$('serviceOutQty').value=$('serviceOutNote').value='';
   $('serviceEntryMsg').textContent='✓ एंट्री ऑनलाइन सेव हो गई।';
   const daily=$('serviceDailyWA');daily.hidden=false;daily.onclick=()=>{const wa=serviceDailyWhatsApp(customer,outDate);if(wa)window.open(wa,'_blank');else alert('ग्राहक का मोबाइल नंबर जाँचें।');};
   renderCustomerService();
  }catch(e){$('serviceEntryMsg').textContent='एंट्री सेव नहीं हुई: '+e.message;}
  finally{btn.disabled=false;}
 };
-$('serviceItemName').onchange=updateServiceRatePreview;
+function updateSizeOptions(){
+ const item=$('serviceItemName').value, list=$('serviceSizeOptions');
+ const presets=/प्लेट/.test(item)?['3×2','4×2','4×18','4×9']:['6 फुट','8 फुट','10 फुट','12 फुट','14 फुट','16 फुट'];
+ const saved=serviceEntries.filter(e=>e.baseItemName===item&&e.size).map(e=>e.size);
+ list.innerHTML=[...new Set([...presets,...saved])].map(x=>`<option value="${esc(x)}"></option>`).join('');
+}
+$('serviceItemName').onchange=()=>{$('serviceSize').value='';updateSizeOptions();updateServiceRatePreview();};
 ['serviceCustomerSelect','serviceOutDate'].forEach(id=>$(id).addEventListener('change',()=>{$('serviceDailyWA').hidden=true;}));
 $('serviceOutDate').value=todayISO();
 
@@ -1085,10 +1116,24 @@ $('restoreBackupBtn').onclick=async()=>{
   await restoreWriteInChunks(writes,20);$('restoreMsg').textContent=`Restore पूरा हुआ। ${writes.length} सुरक्षित जोड़/अपडेट किए गए; मौजूदा रिकॉर्ड overwrite या delete नहीं किए गए। डेटा दोबारा लोड हो रहा है…`;await loadOwner();alert('सुरक्षित Restore पूरा हुआ। मौजूदा ग्राहक, पेमेंट, कैशबुक और स्टॉक रिकॉर्ड पुराने बैकअप से overwrite नहीं किए गए।');
  }catch(e){$('restoreMsg').textContent='Restore पूरा नहीं हो पाया: '+e.message+'। मौजूदा रिकॉर्ड overwrite या जानबूझकर delete नहीं किए गए। नेटवर्क समस्या हो तो पहले डेटा जाँचें।'}finally{$('restoreBackupBtn').disabled=false;}
 };
+function normalizeInventorySize(name,raw){
+ const n=String(raw||'').trim().replace(/\s*[xX×*]\s*/g,'×').replace(/\s*(?:फुट|फीट|ft|feet)\s*$/i,'').trim();
+ return n?(/प्लेट/.test(name)?n:n+' फुट'):'';
+}
+function updateInventorySizeOptions(){
+ const name=$('invName').value.trim(), presets=/प्लेट/.test(name)?['3×2','4×2','4×18','4×9']:['6 फुट','8 फुट','10 फुट','12 फुट','14 फुट','16 फुट'];
+ const saved=inventoryItems.filter(i=>String(i.name||'').trim()===name&&i.size).map(i=>i.size);
+ $('invSizeOptions').innerHTML=[...new Set([...presets,...saved])].map(v=>`<option value="${esc(v)}"></option>`).join('');
+}
+$('invName').addEventListener('input',updateInventorySizeOptions);
+$('invNameOptions').innerHTML=[...new Set([...rates.map(r=>r.name),...inventoryItems.map(i=>i.name)].filter(Boolean))].map(v=>`<option value="${esc(v)}"></option>`).join('');
+updateInventorySizeOptions();
 $('inventoryReconcileBtn').onclick=()=>{
- const byMaterial={};inventoryItems.forEach(i=>{const k=String(i.name||'सामान');if(!byMaterial[k])byMaterial[k]={label:k,store:0,withCustomers:0};byMaterial[k].store+=Number(i.qty)||0;});
- serviceEntries.forEach(e=>{const z=serviceEntryCalc(e),k=e.itemName||'सामान';if(!byMaterial[k])byMaterial[k]={label:k,store:0,withCustomers:0};byMaterial[k].withCustomers+=z.remaining;});
- const rows=Object.values(byMaterial);$('inventoryReconcileView').innerHTML=rows.length?'<div class="gridline"><table><tr><th>सामान</th><th>दुकान में</th><th>ग्राहकों के पास</th><th>कुल हिसाब</th></tr>'+rows.map(x=>`<tr><td>${esc(x.label)}</td><td>${x.store}</td><td>${x.withCustomers}</td><td><b>${x.store+x.withCustomers}</b></td></tr>`).join('')+'</table></div><p class="small">यह मिलान ऐप में दर्ज मात्रा पर आधारित है। असली भौतिक गिनती से अंतर हो तो अलग से स्टॉक घटाएँ/बढ़ाएँ।</p>':'<p class="small">मिलान के लिए स्टॉक या किराया रिकॉर्ड नहीं मिला।</p>';
+ const byMaterial=new Map();
+ const get=(name,size)=>{const n=String(name||'सामान').trim(),z=normalizeInventorySize(n,size),key=n.toLowerCase()+'|'+z.toLowerCase();if(!byMaterial.has(key))byMaterial.set(key,{name:n,size:z,total:0,withCustomers:0});return byMaterial.get(key);};
+ inventoryItems.forEach(i=>{get(i.name,i.size).total+=Number(i.qty)||0;});
+ serviceEntries.forEach(e=>{let name=e.baseItemName||e.itemName||'सामान',size=e.size||'';if(!e.baseItemName&&name.includes(' • ')){const parts=name.split(' • ');name=parts[0];size=parts.slice(1).join(' • ');}get(name,size).withCustomers+=serviceEntryCalc(e).remaining;});
+ const rows=[...byMaterial.values()];$('inventoryReconcileView').innerHTML=rows.length?'<div class="gridline"><table><tr><th>सामान</th><th>साइज</th><th>कुल अपना स्टॉक</th><th>ग्राहकों के पास</th><th>दुकान में अनुमानित</th></tr>'+rows.map(x=>`<tr><td>${esc(x.name)}</td><td>${esc(x.size||'साइज दर्ज नहीं')}</td><td>${x.total}</td><td>${x.withCustomers}</td><td><b>${x.total-x.withCustomers}</b></td></tr>`).join('')+'</table></div><p class="small">दुकान में अनुमानित = कुल अपना स्टॉक − ग्राहकों के पास बाकी। माइनस आने पर कुल स्टॉक और पुराने बिना साइज वाले रिकॉर्ड जाँचें। पुराने रिकॉर्ड अपने-आप नहीं बदले गए हैं।</p>':'<p class="small">मिलान के लिए स्टॉक या किराया रिकॉर्ड नहीं मिला।</p>';
 };
 function selectedCustomerFigures(){
  const c=serviceCustomers.find(x=>x.id===selectedCustomerId);
