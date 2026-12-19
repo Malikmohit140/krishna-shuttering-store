@@ -136,6 +136,15 @@ main{max-width:900px;padding:14px}
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="application-name" content="KSS">
 <meta name="description" content="KSS - Krishna Shuttering Store">
+<style id="kss-colour-sections">
+/* Customer account: three distinct, accessible section colours. */
+.kss-section-toggle.kss-pay {--kss-accent:#17603e;--kss-bg:#e5f5eb;--kss-line:#8cc8a6;}
+.kss-section-toggle.kss-return {--kss-accent:#87400e;--kss-bg:#fff1df;--kss-line:#e4ad70;}
+.kss-section-toggle.kss-sent {--kss-accent:#164e91;--kss-bg:#e7f0ff;--kss-line:#8db2e7;}
+.kss-section-toggle.kss-pay,.kss-section-toggle.kss-return,.kss-section-toggle.kss-sent {border:1px solid var(--kss-line)!important;background:var(--kss-bg);box-shadow:0 2px 5px rgba(25,45,65,.08);}
+.kss-section-toggle.kss-pay>summary,.kss-section-toggle.kss-return>summary,.kss-section-toggle.kss-sent>summary {color:var(--kss-accent)!important;font-weight:750!important;line-height:1.5;}
+.kss-section-toggle.kss-pay[open],.kss-section-toggle.kss-return[open],.kss-section-toggle.kss-sent[open] {border-color:var(--kss-accent)!important;}
+</style>
 </head>
 <body>
 <header><h1>कृष्णा शटरिंग स्टोर</h1><p>पानीपत चुंगी के पास, गोहाना, हरियाणा</p><div class="header-contacts"><a href="tel:7404388516">मोहित मलिक: 7404388516</a><a href="tel:7419188516">दुकान: 7419188516</a><a href="tel:9306945458">Rajneesh: 9306945458</a></div></header>
@@ -732,8 +741,8 @@ function renderCustomerService(){
 
       ${serviceReturnPanel(c,logs)}
 
-      <details class="kss-section-toggle" style="margin:12px 0;border:1px solid #cbd5df;border-radius:12px;padding:10px 12px">
-        <summary style="cursor:pointer;font-weight:700;color:#17445c">पेमेंट आई — भुगतान और रिकॉर्ड</summary>
+      <details class="kss-section-toggle kss-pay" style="margin:12px 0;border-radius:12px;padding:10px 12px">
+        <summary style="cursor:pointer;font-weight:700">पेमेंट आई — भुगतान और रिकॉर्ड</summary>
         <div class="mutedbox" style="margin-top:10px">
         <div class="item"><b>अभी बकाया: ${serviceMoney(sum.due)}</b></div>
         <h3 style="margin:0 0 8px;font-size:14px">भुगतान दर्ज करें</h3>
@@ -747,12 +756,12 @@ function renderCustomerService(){
       </div>
       </details>
 
-      <details class="kss-section-toggle" style="margin:12px 0;border:1px solid #cbd5df;border-radius:12px;padding:10px 12px">
-        <summary style="cursor:pointer;font-weight:700;color:#17445c">सामान वापस आया — एंट्री लिस्ट</summary>
+      <details class="kss-section-toggle kss-return" style="margin:12px 0;border-radius:12px;padding:10px 12px">
+        <summary style="cursor:pointer;font-weight:700">सामान वापस आया — एंट्री लिस्ट</summary>
         ${serviceReturnPanel(c,logs,true)}
       </details>
-      <details class="kss-section-toggle" style="margin:12px 0;border:1px solid #cbd5df;border-radius:12px;padding:10px 12px">
-        <summary style="cursor:pointer;font-weight:700;color:#17445c">सामान भेजा गया — एंट्री लिस्ट (${logs.length})</summary>
+      <details class="kss-section-toggle kss-sent" style="margin:12px 0;border-radius:12px;padding:10px 12px">
+        <summary style="cursor:pointer;font-weight:700">सामान भेजा गया — एंट्री लिस्ट (${logs.length})</summary>
         <div style="margin-top:8px">${cards||'<p class="small">इस ग्राहक की अभी कोई सामान एंट्री नहीं है।</p>'}</div>
       </details>
     </div>`;
