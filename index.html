@@ -246,9 +246,9 @@ main{max-width:900px;padding:14px}
 <section id="page-backup" class="panel hide">
 <h2>डेटा बैकअप / Excel रिपोर्ट</h2>
 <p class="small">यहाँ से आपकी दुकान का पूरा डेटा फोन में डाउनलोड होगा। बैकअप फाइल सुरक्षित रखें। इसमें ग्राहक खाते और निजी लेन-देन भी शामिल हैं।</p>
-<div class="mutedbox"><h3 style="margin-top:0">पूरा डेटा बैकअप</h3><p>ग्राहक, किराया एंट्री, भुगतान, आमदनी-खर्च, स्टॉक, स्टॉक इतिहास, रेट और नियम एक JSON बैकअप फाइल में सेव होंगे।</p><button class="primary" id="downloadBackupBtn">पूरा बैकअप डाउनलोड करें</button><p id="backupMsg" class="small"></p></div>
+<div class="mutedbox"><h3 style="margin-top:0">पूरा डेटा बैकअप</h3><p>Firebase से ताज़ा ग्राहक खाते, पुरानी/नई किराया एंट्री, भुगतान, आमदनी-खर्च, स्टॉक, स्टॉक इतिहास, रेट, नियम और ग्राहक शेयर लिंक एक JSON बैकअप फाइल में सेव होंगे।</p><button class="primary" id="downloadBackupBtn">पूरा बैकअप डाउनलोड करें</button><p id="backupMsg" class="small"></p></div>
 <div class="mutedbox"><h3 style="margin-top:0">महीने की पूरी रिपोर्ट</h3><label>रिपोर्ट का महीना</label><input id="fullReportMonth" type="month"><button class="primary" id="makeMonthlyReportBtn">महीने की रिपोर्ट बनाएँ</button><div id="monthlyReportView"></div><button id="downloadMonthlyReportBtn" class="hide">रिपोर्ट डाउनलोड करें</button></div>
-<div class="mutedbox"><h3 style="margin-top:0">पुराने बैकअप से डेटा वापस लाएँ</h3><p class="small">केवल इसी ऐप की JSON बैकअप फाइल चुनें। Restore बैकअप के रिकॉर्ड को मौजूदा डेटा में सुरक्षित तरीके से जोड़ता / अपडेट करता है। मौजूदा रिकॉर्ड पहले से डिलीट नहीं होंगे। पहले नया बैकअप डाउनलोड करना फिर भी जरूरी है।</p><input id="restoreBackupFile" type="file" accept=".json,application/json"><button class="danger" id="restoreBackupBtn">बैकअप से डेटा Restore करें</button><p id="restoreMsg" class="small"></p></div>
+<div class="mutedbox"><h3 style="margin-top:0">पुराने बैकअप से डेटा वापस लाएँ</h3><p class="small">केवल इसी ऐप की JSON बैकअप फाइल चुनें। Restore बैकअप के रिकॉर्ड (ग्राहक शेयर लिंक सहित) को मौजूदा डेटा में सुरक्षित तरीके से जोड़ता है। मौजूदा रिकॉर्ड पहले से डिलीट नहीं होंगे। पहले नया बैकअप डाउनलोड करना फिर भी जरूरी है।</p><input id="restoreBackupFile" type="file" accept=".json,application/json"><button class="danger" id="restoreBackupBtn">बैकअप से डेटा Restore करें</button><p id="restoreMsg" class="small"></p></div>
 <div class="mutedbox"><h3 style="margin-top:0">Excel रिपोर्ट डाउनलोड</h3><p>Excel फाइल में अलग-अलग शीट होंगी: ग्राहक, किराया एंट्री, ग्राहक भुगतान, आमदनी-खर्च, स्टॉक, स्टॉक इतिहास और रेट लिस्ट।</p><button class="primary" id="downloadExcelBtn">Excel रिपोर्ट डाउनलोड करें</button><p id="excelMsg" class="small"></p></div>
 <p class="small">सलाह: हर हफ्ते और कोई बड़ा बदलाव करने के बाद बैकअप डाउनलोड करके फोन या सुरक्षित Drive में रखें। जरूरत पड़ने पर इसी पेज से JSON बैकअप Restore किया जा सकता है। Restore करने से पहले मौजूदा डेटा का नया बैकअप जरूर डाउनलोड करें।</p>
 </section>
@@ -1222,15 +1222,51 @@ function downloadLocalFile(filename,content,mime){
  const blob=new Blob([content],{type:mime}),url=URL.createObjectURL(blob),a=document.createElement('a');
  a.href=url;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);
 }
-function backupPayload(){
- return {app:'Krishna Shuttering Store',backupVersion:1,exportedAt:new Date().toISOString(),
-  rates,rules,penalty,customers,entries,serviceCustomers,serviceEntries,
-  cashbook:{openingBalance:cashOpeningBalance,transactions:cashTransactions},
-  inventory:{items:inventoryItems,movements:inventoryMovements}};
+// Firebase से उसी समय ताज़ा डेटा पढ़कर बैकअप बनाएं, ताकि स्क्रीन पर पुरानी
+// memory/cache रह जाने पर भी बैकअप में सर्वर के नवीनतम रिकॉर्ड आएँ।
+function backupSafeValue(value){
+ if(value==null)return value;
+ if(typeof value.toDate==='function')return value.toDate().toISOString();
+ if(Array.isArray(value))return value.map(backupSafeValue);
+ if(typeof value==='object'){
+  const out={};
+  for(const [k,v] of Object.entries(value))out[k]=backupSafeValue(v);
+  return out;
+ }
+ return value;
 }
-$('downloadBackupBtn').onclick=()=>{
- try{const payload=backupPayload(),stamp=new Date().toISOString().slice(0,10);downloadLocalFile(`Krishna-Shuttering-Backup-${stamp}.json`,JSON.stringify(payload,null,2),'application/json;charset=utf-8');$('backupMsg').textContent='पूरा बैकअप डाउनलोड शुरू हो गया। इस फाइल को सुरक्षित रखें।';}
- catch(e){$('backupMsg').textContent='बैकअप नहीं बन पाया: '+e.message;}
+async function readBackupCollection(name){
+ const snap=await getDocs(collection(db,name));
+ return snap.docs.map(d=>({...backupSafeValue(d.data()),id:d.id}));
+}
+async function backupPayload(){
+ const names=['customers','entries','serviceCustomers','serviceEntries','customerShares','serviceShares'];
+ const [collections,ratesSnap,rulesSnap,cashSnap,inventorySnap]=await Promise.all([
+  Promise.all(names.map(readBackupCollection)),
+  getDoc(doc(db,'store','rates')),getDoc(doc(db,'store','rules')),
+  getDoc(doc(db,'store','cashbook')),getDoc(doc(db,'store','inventory'))
+ ]);
+ const records={};names.forEach((name,i)=>records[name]=collections[i]);
+ const rateData=ratesSnap.exists()?backupSafeValue(ratesSnap.data()):{items:rates};
+ const ruleData=rulesSnap.exists()?backupSafeValue(rulesSnap.data()):{items:rules,penalty};
+ const cashData=cashSnap.exists()?backupSafeValue(cashSnap.data()):{openingBalance:cashOpeningBalance,transactions:cashTransactions};
+ const stockData=inventorySnap.exists()?backupSafeValue(inventorySnap.data()):{items:inventoryItems,movements:inventoryMovements};
+ return {app:'Krishna Shuttering Store',backupVersion:2,exportedAt:new Date().toISOString(),
+  source:'Firebase live snapshot',...records,
+  rates:Array.isArray(rateData.items)?rateData.items:[],rules:Array.isArray(ruleData.items)?ruleData.items:[],penalty:ruleData.penalty||'',
+  cashbook:{openingBalance:Number(cashData.openingBalance)||0,transactions:Array.isArray(cashData.transactions)?cashData.transactions:[]},
+  inventory:{items:Array.isArray(stockData.items)?stockData.items:[],movements:Array.isArray(stockData.movements)?stockData.movements:[]}};
+}
+$('downloadBackupBtn').onclick=async()=>{
+ const btn=$('downloadBackupBtn');
+ try{
+  btn.disabled=true;$('backupMsg').textContent='Firebase से ताज़ा डेटा लिया जा रहा है…';
+  const payload=await backupPayload(),stamp=new Date().toISOString().slice(0,10);
+  downloadLocalFile(`KSS-Full-Backup-${stamp}.json`,JSON.stringify(payload,null,2),'application/json;charset=utf-8');
+  const total=['customers','entries','serviceCustomers','serviceEntries','customerShares','serviceShares'].reduce((n,k)=>n+payload[k].length,0);
+  $('backupMsg').textContent=`पूरा बैकअप डाउनलोड शुरू हुआ। ${total} रिकॉर्ड और दुकान की सेटिंग/स्टॉक/कैशबुक शामिल हैं। फाइल Google Drive या पेनड्राइव में सुरक्षित रखें।`;
+ }catch(e){$('backupMsg').textContent='बैकअप नहीं बन पाया: '+e.message;}
+ finally{btn.disabled=false;}
 };
 $('downloadExcelBtn').onclick=()=>{
  try{
@@ -1267,8 +1303,9 @@ $('restoreBackupBtn').onclick=async()=>{
  if(!confirm('सुरक्षित Restore: बैकअप के रिकॉर्ड केवल तभी जोड़े जाएँगे जब वे अभी मौजूद नहीं हैं। मौजूदा ग्राहक, पेमेंट, कैशबुक और स्टॉक रिकॉर्ड को पुराने बैकअप से overwrite नहीं किया जाएगा। आगे बढ़ें?'))return;
  try{
   const data=JSON.parse(await file.text());
-  if(data.app!=='Krishna Shuttering Store'||data.backupVersion!==1||!Array.isArray(data.customers)||!Array.isArray(data.entries)||!Array.isArray(data.rates)||!Array.isArray(data.rules)||!data.cashbook||!data.inventory||!Array.isArray(data.cashbook.transactions)||!Array.isArray(data.inventory.items)||!Array.isArray(data.inventory.movements))throw new Error('यह इस ऐप का सही/पूरा बैकअप नहीं है।');
+  if(data.app!=='Krishna Shuttering Store'||![1,2].includes(data.backupVersion)||!Array.isArray(data.customers)||!Array.isArray(data.entries)||!Array.isArray(data.rates)||!Array.isArray(data.rules)||!data.cashbook||!data.inventory||!Array.isArray(data.cashbook.transactions)||!Array.isArray(data.inventory.items)||!Array.isArray(data.inventory.movements))throw new Error('यह इस ऐप का सही/पूरा बैकअप नहीं है।');
   if((data.serviceCustomers!==undefined&&!Array.isArray(data.serviceCustomers))||(data.serviceEntries!==undefined&&!Array.isArray(data.serviceEntries)))throw new Error('बैकअप में ग्राहक सेवा का डेटा सही नहीं है।');
+  if((data.customerShares!==undefined&&!Array.isArray(data.customerShares))||(data.serviceShares!==undefined&&!Array.isArray(data.serviceShares)))throw new Error('बैकअप में शेयर लिंक का डेटा सही नहीं है।');
   const allRecords=[...data.customers,...data.entries,...(data.serviceCustomers||[]),...(data.serviceEntries||[])];
   if(allRecords.some(x=>!x||typeof x.id!=='string'||!x.id.trim()))throw new Error('बैकअप में किसी रिकॉर्ड की ID गायब है; कोई डेटा नहीं बदला गया।');
   if(data.rates.some(x=>!x||!String(x.name||'').trim()||!Number.isFinite(Number(x.rate)))||data.rules.some(x=>typeof x!=='string'))throw new Error('रेट या नियम की जानकारी सही नहीं है; कोई डेटा नहीं बदला गया।');
@@ -1278,6 +1315,7 @@ $('restoreBackupBtn').onclick=async()=>{
   async function addIfMissing(coll,record){const {id,...v}=record;const ref=doc(db,coll,id);const snap=await getDoc(ref);if(!snap.exists())writes.push(()=>setDoc(ref,v));}
   async function mergeCustomer(coll,record){const {id,...backup}=record;const ref=doc(db,coll,id);const snap=await getDoc(ref);if(!snap.exists()){writes.push(()=>setDoc(ref,backup));return;}const current=snap.data(),currentPays=Array.isArray(current.payments)?current.payments:[],backupPays=Array.isArray(backup.payments)?backup.payments:[],seen=new Set(currentPays.map(x=>String(x.id||''))),merged=[...currentPays,...backupPays.filter(x=>x&&x.id&&!seen.has(String(x.id)))];if(merged.length!==currentPays.length)writes.push(()=>updateDoc(ref,{payments:merged,backupPaymentsMergedAt:serverTimestamp()}));}
   for(const c of data.customers)await mergeCustomer('customers',c);for(const e of data.entries)await addIfMissing('entries',e);for(const c of (data.serviceCustomers||[]))await mergeCustomer('serviceCustomers',c);for(const e of (data.serviceEntries||[]))await addIfMissing('serviceEntries',e);
+  for(const s of (data.customerShares||[]))await addIfMissing('customerShares',s);for(const s of (data.serviceShares||[]))await addIfMissing('serviceShares',s);
   const [cashSnap,stockSnap]=await Promise.all([getDoc(doc(db,'store','cashbook')),getDoc(doc(db,'store','inventory'))]);
   const currentCash=cashSnap.exists()?cashSnap.data():{},currentTx=Array.isArray(currentCash.transactions)?currentCash.transactions:[],txIds=new Set(currentTx.map(x=>String(x.id))),mergedTx=[...currentTx,...data.cashbook.transactions.filter(x=>!txIds.has(String(x.id)))];
   if(!cashSnap.exists()||mergedTx.length!==currentTx.length)writes.push(()=>setDoc(doc(db,'store','cashbook'),{openingBalance:cashSnap.exists()?(Number(currentCash.openingBalance)||0):(Number(data.cashbook.openingBalance)||0),transactions:mergedTx,updatedAt:serverTimestamp()}));
