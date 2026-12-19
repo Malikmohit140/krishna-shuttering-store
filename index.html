@@ -235,7 +235,8 @@ main{max-width:900px;padding:14px}
 <label>नोट (वैकल्पिक)</label><input id="invNote" placeholder="जैसे शुरुआती स्टॉक / नई खरीदारी">
 <button class="primary" id="invAddBtn">सामान स्टॉक में जोड़ें</button></div>
 <div class="mutedbox"><h3 style="margin-top:0">स्टॉक कम करें</h3><p class="small">टूटा, खोया, बेचा या किसी अन्य कारण से सामान कम हो तो यहाँ दर्ज करें।</p>
-<label>कौन-सा सामान / साइज?</label><select id="invAdjustItem"><option value="">पहले सामान जोड़ें</option></select>
+<label>कौन-सा सामान?</label><select id="invAdjustItem"><option value="">पहले सामान चुनें</option></select>
+<label>किस साइज का सामान कम करना है?</label><select id="invReduceSize"><option value="">पहले सामान चुनें</option></select>
 <div class="row"><div><label>कितनी संख्या घटानी है?</label><input id="invReduceQty" type="number" min="1" step="1" inputmode="numeric" placeholder="संख्या"></div><div><label>किस तारीख को सामान कम हुआ?</label><input id="invReduceDate" type="date"></div></div>
 <label>कारण</label><input id="invReduceNote" placeholder="जैसे टूट गया / बेच दिया / गुम">
 <button class="primary" id="invReduceBtn">स्टॉक कम करें</button></div>
@@ -462,7 +463,11 @@ function renderInventory(){
  const total=inventoryItems.reduce((a,x)=>a+(Number(x.qty)||0),0);
  $('inventoryKinds').textContent=inventoryItems.length;$('inventoryTotal').textContent=total.toLocaleString('en-IN');
  $('inventoryList').innerHTML=inventoryItems.length?`<div class="gridline"><table><thead><tr><th>सामान</th><th>साइज</th><th>संख्या</th><th>माल आने की तारीख</th><th>साइज / तारीख की एंट्री</th></tr></thead><tbody>${inventoryItems.map(x=>`<tr><td>${esc(x.name)}</td><td>${esc(x.size||'साइज बाकी')}</td><td><b>${Number(x.qty)||0}</b></td><td>${esc(x.stockDate||'पुरानी तारीख दर्ज नहीं')}</td><td><button type="button" class="invSizeEdit" data-id="${esc(x.id)}">साइज और तारीख डालें</button></td></tr>`).join('')}</tbody></table></div>`:'<p class="small">अभी कोई सामान नहीं जोड़ा गया। ऊपर से पहला सामान जोड़ें।</p>';
- $('invAdjustItem').innerHTML='<option value="">सामान चुनें</option>'+inventoryItems.map(x=>`<option value="${esc(x.id)}">${esc(inventoryLabel(x))} — ${Number(x.qty)||0} नग</option>`).join('');
+ const inventoryNames=[...new Set(inventoryItems.map(x=>String(x.name||'').trim()).filter(Boolean))];
+ const previousName=$('invAdjustItem').value;
+ $('invAdjustItem').innerHTML='<option value="">सामान चुनें</option>'+inventoryNames.map(name=>`<option value="${esc(name)}">${esc(name)}</option>`).join('');
+ if(inventoryNames.includes(previousName)) $('invAdjustItem').value=previousName;
+ renderReduceSizeOptions();
  $('inventoryHistory').innerHTML=inventoryMovements.length?[...inventoryMovements].map((m,i)=>({...m,_i:i})).sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))||b._i-a._i).map(m=>`<div class="item"><div class="top"><b>${m.type==='in'?'स्टॉक बढ़ा':m.type==='out'?'स्टॉक घटा':'पुराने स्टॉक का विवरण'} • ${m.type==='in'?'+':m.type==='out'?'−':'साइज दर्ज'}${m.type==='detail'?'':' '+(Number(m.qty)||0)}</b><span class="small">${esc(m.date||'')}</span></div><div>${esc(m.label||'सामान')}${m.note?' • '+esc(m.note):''}</div></div>`).join(''):'<p class="small">अभी कोई बदलाव दर्ज नहीं है।</p>'; renderDashboard();
 }
 // पुराने बिना-साइज स्टॉक को अलग-अलग साइज और माल आने की तारीख वाली एंट्री में बाँटें। कुल नग नहीं बदलते।
@@ -488,6 +493,13 @@ $('inventoryList').addEventListener('click',async e=>{
  try{await saveInventory();renderInventory();alert('पुराने स्टॉक में साइज, संख्या और माल आने की तारीख सेव हो गई। कुल स्टॉक की संख्या नहीं बदली।');}
  catch(err){inventoryItems=beforeItems;inventoryMovements=beforeMoves;renderInventory();alert('एंट्री सेव नहीं हुई: '+err.message);}
 });
+function renderReduceSizeOptions(){
+ const name=$('invAdjustItem').value, sizeSelect=$('invReduceSize'), previous=sizeSelect.value;
+ const rows=inventoryItems.filter(x=>String(x.name||'').trim()===name&&(Number(x.qty)||0)>0);
+ sizeSelect.innerHTML='<option value="">साइज चुनें</option>'+rows.map(x=>`<option value="${esc(x.id)}">${esc(x.size||'साइज दर्ज नहीं')} — ${Number(x.qty)||0} नग उपलब्ध</option>`).join('');
+ if(rows.some(x=>String(x.id)===previous)) sizeSelect.value=previous;
+}
+$('invAdjustItem').addEventListener('change',renderReduceSizeOptions);
 async function saveInventory(){await setDoc(doc(db,'store','inventory'),{items:inventoryItems,movements:inventoryMovements,updatedAt:serverTimestamp()});}
 $('invDate').value=$('invReduceDate').value=todayISO();
 $('invAddBtn').onclick=async()=>{
@@ -500,7 +512,7 @@ $('invAddBtn').onclick=async()=>{
  try{$('invAddBtn').disabled=true;await saveInventory();$('invName').value=$('invSize').value=$('invQty').value=$('invNote').value='';renderInventory();alert('सामान स्टॉक में सेव हो गया।');}catch(e){inventoryItems=beforeItems;inventoryMovements=beforeMoves;renderInventory();alert('सामान सेव नहीं हुआ: '+e.message)}finally{$('invAddBtn').disabled=false;}
 };
 $('invReduceBtn').onclick=async()=>{
- const id=$('invAdjustItem').value,qty=Number($('invReduceQty').value),date=$('invReduceDate').value,note=$('invReduceNote').value.trim(),item=inventoryItems.find(x=>x.id===id);
+ const id=$('invReduceSize').value,qty=Number($('invReduceQty').value),date=$('invReduceDate').value,note=$('invReduceNote').value.trim(),item=inventoryItems.find(x=>String(x.id)===String(id));
  if(!item||!Number.isInteger(qty)||qty<1||!date||date>todayISO()||!note){alert('सामान, घटाने की सही संख्या, तारीख और कारण भरें।');return;}
  if(qty>Number(item.qty)){alert(`इतना स्टॉक उपलब्ध नहीं है। अभी ${item.qty} नग दर्ज हैं।`);return;}
  const beforeItems=inventoryItems.map(x=>({...x})),beforeMoves=[...inventoryMovements];
