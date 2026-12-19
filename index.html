@@ -461,27 +461,32 @@ function inventoryLabel(x){return `${x.name}${x.size?` • ${x.size}`:''}`}
 function renderInventory(){
  const total=inventoryItems.reduce((a,x)=>a+(Number(x.qty)||0),0);
  $('inventoryKinds').textContent=inventoryItems.length;$('inventoryTotal').textContent=total.toLocaleString('en-IN');
- $('inventoryList').innerHTML=inventoryItems.length?`<div class="gridline"><table><thead><tr><th>सामान</th><th>साइज</th><th>कुल संख्या</th><th>साइज सुधारें</th></tr></thead><tbody>${inventoryItems.map(x=>`<tr><td>${esc(x.name)}</td><td>${esc(x.size||'साइज बाकी')}</td><td><b>${Number(x.qty)||0}</b></td><td><button type="button" class="invSizeEdit" data-id="${esc(x.id)}">साइज डालें</button></td></tr>`).join('')}</tbody></table></div>`:'<p class="small">अभी कोई सामान नहीं जोड़ा गया। ऊपर से पहला सामान जोड़ें।</p>';
+ $('inventoryList').innerHTML=inventoryItems.length?`<div class="gridline"><table><thead><tr><th>सामान</th><th>साइज</th><th>संख्या</th><th>माल आने की तारीख</th><th>साइज / तारीख की एंट्री</th></tr></thead><tbody>${inventoryItems.map(x=>`<tr><td>${esc(x.name)}</td><td>${esc(x.size||'साइज बाकी')}</td><td><b>${Number(x.qty)||0}</b></td><td>${esc(x.stockDate||'पुरानी तारीख दर्ज नहीं')}</td><td><button type="button" class="invSizeEdit" data-id="${esc(x.id)}">साइज और तारीख डालें</button></td></tr>`).join('')}</tbody></table></div>`:'<p class="small">अभी कोई सामान नहीं जोड़ा गया। ऊपर से पहला सामान जोड़ें।</p>';
  $('invAdjustItem').innerHTML='<option value="">सामान चुनें</option>'+inventoryItems.map(x=>`<option value="${esc(x.id)}">${esc(inventoryLabel(x))} — ${Number(x.qty)||0} नग</option>`).join('');
- $('inventoryHistory').innerHTML=inventoryMovements.length?[...inventoryMovements].map((m,i)=>({...m,_i:i})).sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))||b._i-a._i).map(m=>`<div class="item"><div class="top"><b>${m.type==='in'?'स्टॉक बढ़ा':'स्टॉक घटा'} • ${m.type==='in'?'+':'−'}${Number(m.qty)||0}</b><span class="small">${esc(m.date||'')}</span></div><div>${esc(m.label||'सामान')}${m.note?' • '+esc(m.note):''}</div></div>`).join(''):'<p class="small">अभी कोई बदलाव दर्ज नहीं है।</p>'; renderDashboard();
+ $('inventoryHistory').innerHTML=inventoryMovements.length?[...inventoryMovements].map((m,i)=>({...m,_i:i})).sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))||b._i-a._i).map(m=>`<div class="item"><div class="top"><b>${m.type==='in'?'स्टॉक बढ़ा':m.type==='out'?'स्टॉक घटा':'पुराने स्टॉक का विवरण'} • ${m.type==='in'?'+':m.type==='out'?'−':'साइज दर्ज'}${m.type==='detail'?'':' '+(Number(m.qty)||0)}</b><span class="small">${esc(m.date||'')}</span></div><div>${esc(m.label||'सामान')}${m.note?' • '+esc(m.note):''}</div></div>`).join(''):'<p class="small">अभी कोई बदलाव दर्ज नहीं है।</p>'; renderDashboard();
 }
-// पुराने स्टॉक को बिना कुल संख्या बदले अलग-अलग साइज में बाँटें।
+// पुराने बिना-साइज स्टॉक को अलग-अलग साइज और माल आने की तारीख वाली एंट्री में बाँटें। कुल नग नहीं बदलते।
 $('inventoryList').addEventListener('click',async e=>{
  const btn=e.target.closest('.invSizeEdit');if(!btn)return;
  const item=inventoryItems.find(x=>String(x.id)===btn.dataset.id);if(!item)return;
  const available=Number(item.qty)||0;if(available<1){alert('इस एंट्री में कोई नग बाकी नहीं है।');return;}
- const raw=prompt(item.name+' का साइज लिखें (जैसे 3×2 या 10 फुट):',item.size||'');if(raw===null)return;
+ const raw=prompt(item.name+' का साइज लिखें (जैसे प्लेट 4×2 या गाटर 10 फुट):',item.size||'');if(raw===null)return;
  const size=normalizeInventorySize(item.name,raw);if(!size){alert('साइज लिखना जरूरी है।');return;}
- const q=prompt('कुल '+available+' नग में से इस साइज के कितने नग हैं?',String(available));if(q===null)return;
- const qty=Number(q);if(!Number.isInteger(qty)||qty<1||qty>available){alert('सही संख्या भरें।');return;}
- const before=inventoryItems.map(x=>({...x}));
- const target=inventoryItems.find(x=>x!==item&&String(x.name||'').trim().toLowerCase()===String(item.name||'').trim().toLowerCase()&&String(x.size||'').trim().toLowerCase()===size.toLowerCase());
+ const q=prompt('इस साइज के कितने नग हैं? कुल बाकी '+available+' नग हैं।',String(available));if(q===null)return;
+ const qty=Number(q);if(!Number.isInteger(qty)||qty<1||qty>available){alert('संख्या 1 से '+available+' के बीच भरें।');return;}
+ const defaultDate=item.stockDate||inventoryMovements.find(m=>m.itemId===item.id&&m.type==='in')?.date||todayISO();
+ const date=prompt('यह साइज वाला सामान किस तारीख को आया था? (YYYY-MM-DD)',defaultDate);if(date===null)return;
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||date>todayISO()){alert('सही तारीख YYYY-MM-DD में भरें।');return;}
+ const note=prompt('इस एंट्री का नोट (वैकल्पिक):','पुराने स्टॉक का साइज और तारीख दर्ज');if(note===null)return;
+ const beforeItems=inventoryItems.map(x=>({...x})),beforeMoves=[...inventoryMovements];
+ const target=inventoryItems.find(x=>x!==item&&String(x.name||'').trim().toLowerCase()===String(item.name||'').trim().toLowerCase()&&String(x.size||'').trim().toLowerCase()===size.toLowerCase()&&String(x.stockDate||'')===date);
  if(target){target.qty=(Number(target.qty)||0)+qty;item.qty=available-qty;if(!item.qty)inventoryItems=inventoryItems.filter(x=>x!==item);}
- else if(qty===available){item.size=size;}
- else{item.qty=available-qty;inventoryItems.push({...item,id:inventoryId(),size,qty});}
+ else if(qty===available){item.size=size;item.stockDate=date;}
+ else{item.qty=available-qty;inventoryItems.push({...item,id:inventoryId(),size,stockDate:date,qty});}
+ inventoryMovements.push({id:inventoryId(),type:'detail',itemId:target?.id||inventoryItems.find(x=>x.name===item.name&&x.size===size&&x.stockDate===date)?.id||item.id,label:`${item.name} • ${size}`,qty,date,note,createdAt:new Date().toISOString()});
  btn.disabled=true;
- try{await saveInventory();renderInventory();alert('साइज सेव हो गया। कुल स्टॉक की संख्या नहीं बदली।');}
- catch(err){inventoryItems=before;renderInventory();alert('साइज सेव नहीं हुआ: '+err.message);}
+ try{await saveInventory();renderInventory();alert('पुराने स्टॉक में साइज, संख्या और माल आने की तारीख सेव हो गई। कुल स्टॉक की संख्या नहीं बदली।');}
+ catch(err){inventoryItems=beforeItems;inventoryMovements=beforeMoves;renderInventory();alert('एंट्री सेव नहीं हुई: '+err.message);}
 });
 async function saveInventory(){await setDoc(doc(db,'store','inventory'),{items:inventoryItems,movements:inventoryMovements,updatedAt:serverTimestamp()});}
 $('invDate').value=$('invReduceDate').value=todayISO();
@@ -489,8 +494,8 @@ $('invAddBtn').onclick=async()=>{
  const name=$('invName').value.trim(),size=normalizeInventorySize($('invName').value.trim(),$('invSize').value.trim()),qty=Number($('invQty').value),date=$('invDate').value,note=$('invNote').value.trim();
  if(!name||!size||!Number.isInteger(qty)||qty<1||!date||date>todayISO()){alert('सामान का नाम, साइज, सही संख्या और तारीख भरें।');return;}
  const beforeItems=inventoryItems.map(x=>({...x})),beforeMoves=[...inventoryMovements];
- const existing=inventoryItems.find(x=>String(x.name).trim().toLocaleLowerCase('hi')===name.toLocaleLowerCase('hi')&&String(x.size||'').trim().toLocaleLowerCase('hi')===size.toLocaleLowerCase('hi'));
- if(existing)existing.qty=(Number(existing.qty)||0)+qty;else inventoryItems.push({id:inventoryId(),name,size,qty});
+ const existing=inventoryItems.find(x=>String(x.name).trim().toLocaleLowerCase('hi')===name.toLocaleLowerCase('hi')&&String(x.size||'').trim().toLocaleLowerCase('hi')===size.toLocaleLowerCase('hi')&&String(x.stockDate||'')===date);
+ if(existing)existing.qty=(Number(existing.qty)||0)+qty;else inventoryItems.push({id:inventoryId(),name,size,qty,stockDate:date});
  inventoryMovements.push({id:inventoryId(),type:'in',itemId:existing?.id||inventoryItems[inventoryItems.length-1].id,label:inventoryLabel(existing||inventoryItems[inventoryItems.length-1]),qty,date,note,createdAt:new Date().toISOString()});
  try{$('invAddBtn').disabled=true;await saveInventory();$('invName').value=$('invSize').value=$('invQty').value=$('invNote').value='';renderInventory();alert('सामान स्टॉक में सेव हो गया।');}catch(e){inventoryItems=beforeItems;inventoryMovements=beforeMoves;renderInventory();alert('सामान सेव नहीं हुआ: '+e.message)}finally{$('invAddBtn').disabled=false;}
 };
@@ -741,7 +746,12 @@ function serviceReturnPanel(c,logs,historyOnly=false){
  const addReturn=(r,item,excess=false)=>{
    const key=r.id||`${r.date||''}|${item}|${r.note||''}|${r.qty||0}`;
    let h=history.get(key);
-   if(!h){h={date:r.date||'',item:r.itemName||item,qty:0,note:r.note||'',extra:0};history.set(key,h);}
+   const rawName=String(r.itemName||item||'सामान');
+   const base=String(r.baseItemName||rawName.split(' • ')[0]||item||'सामान');
+   const size=String(r.size||rawName.split(' • ').slice(1).join(' • ')||'').trim();
+   const displayItem=size?(base+' • '+size):base;
+   if(!h){h={id:r.id||'',date:r.date||'',item:displayItem,baseItemName:base,size,qty:0,note:r.note||'',extra:0};history.set(key,h);}
+   else if(size&&!h.size){h.size=size;h.item=displayItem;}
    h.qty+=Number(r.qty)||0;if(excess)h.extra+=Number(r.qty)||0;
  };
  logs.forEach(e=>(Array.isArray(e.returns)?e.returns:[]).forEach(r=>addReturn(r,e.itemName||'सामान')));
@@ -754,7 +764,7 @@ function serviceReturnPanel(c,logs,historyOnly=false){
    return `<h3 style="margin:16px 0 8px">वापसी की एंट्री लिस्ट</h3>`+([...groups].map(([date,rows])=>{
      const totals=new Map();rows.forEach(h=>totals.set(h.item,(totals.get(h.item)||0)+h.qty));
      const totalText=[...totals].map(([name,qty])=>`${esc(name)} ${qty} नग`).join(' • ');
-     return `<details class="service-entry-card" style="margin:6px 0;padding:10px 12px"><summary style="cursor:pointer;font-weight:600">${esc(dateLabel(date))} — ${totalText}</summary><div class="small" style="margin-top:8px">${rows.map(h=>`<div style="padding:6px 0;border-top:1px solid #ddd">${esc(h.item)} — ${h.qty} नग${h.extra?` • अतिरिक्त: ${h.extra} नग`:''}${h.note?`<div class="small" style="margin-top:4px;white-space:pre-wrap;overflow-wrap:anywhere">नोट: ${esc(h.note)}</div>`:''}</div>`).join('')}</div></details>`;
+     return `<details class="service-entry-card" style="margin:6px 0;padding:10px 12px"><summary style="cursor:pointer;font-weight:600">${esc(dateLabel(date))} — ${totalText}</summary><div class="small" style="margin-top:8px">${rows.map(h=>`<div style="padding:6px 0;border-top:1px solid #ddd"><div><b>${esc(h.item)}</b> — ${h.qty} नग${h.extra?` • अतिरिक्त: ${h.extra} नग`:''}</div>${h.size?`<div class="small">साइज: ${esc(h.size)}</div>`:`<div class="small" style="color:#a45b13">साइज दर्ज नहीं है</div>`}${h.id?`<button type="button" data-return-size="${esc(c.id)}" data-return-id="${esc(h.id)}" data-return-base="${esc(h.baseItemName)}" data-return-old-size="${esc(h.size||'')}" style="padding:6px 9px;font-size:12px;margin-top:5px">${h.size?'साइज सुधारें':'साइज डालें'}</button>`:''}${h.note?`<div class="small" style="margin-top:4px;white-space:pre-wrap;overflow-wrap:anywhere">नोट: ${esc(h.note)}</div>`:''}</div>`).join('')}</div></details>`;
    }).join('')||'<p class="small">अभी कोई वापसी दर्ज नहीं है।</p>');
  }
  return `<div class="mutedbox" style="margin:12px 0"><h3 style="margin:0 0 8px">सामान वापस दर्ज करें</h3>
@@ -1052,6 +1062,33 @@ function renderCustomerService(){
       if(c.shareToken){try{await setDoc(doc(db,'serviceShares',c.shareToken),serviceSharePayload(c));}catch(_){}}
       renderCustomerService();renderDashboard();alert('वापसी सेव हो गई।'+(left?' अतिरिक्त '+left+' नग अलग दर्ज हुए।':''));
     }catch(err){alert('वापसी सेव नहीं हुई: '+err.message);btn.disabled=false;}
+  });
+
+  // Allow adding/correcting the size on an already-recorded return entry.
+  $('serviceCustomerList').querySelectorAll('[data-return-size]').forEach(btn=>btn.onclick=async()=>{
+    const cid=btn.dataset.returnSize,rid=btn.dataset.returnId,c=serviceCustomers.find(x=>x.id===cid);if(!c||!rid)return;
+    const base=btn.dataset.returnBase||'सामान',old=btn.dataset.returnOldSize||'';
+    const raw=prompt(base+' की वापसी का साइज लिखें (जैसे 3×2 या 10 फुट):',old);if(raw===null)return;
+    const size=normalizeInventorySize(base,raw);if(!size){alert('सही साइज भरें।');return;}
+    const batch=writeBatch(db);let changed=0;
+    for(const e of serviceEntries.filter(x=>x.customerId===cid)){
+      const arr=Array.isArray(e.returns)?e.returns:[];
+      if(arr.some(r=>String(r.id||'')===rid)){
+        const next=arr.map(r=>String(r.id||'')===rid?{...r,baseItemName:base,size,itemName:base+' • '+size}:r);
+        batch.update(doc(db,'serviceEntries',e.id),{returns:next,updatedAt:serverTimestamp()});changed++;
+      }
+    }
+    const extras=Array.isArray(c.extraReturns)?c.extraReturns:[];
+    if(extras.some(r=>String(r.id||'')===rid)){
+      batch.update(doc(db,'serviceCustomers',cid),{extraReturns:extras.map(r=>String(r.id||'')===rid?{...r,baseItemName:base,size,itemName:base+' • '+size}:r),updatedAt:serverTimestamp()});changed++;
+    }
+    if(!changed){alert('यह वापसी रिकॉर्ड नहीं मिला।');return;}
+    try{btn.disabled=true;await batch.commit();
+      for(const e of serviceEntries.filter(x=>x.customerId===cid))e.returns=(e.returns||[]).map(r=>String(r.id||'')===rid?{...r,baseItemName:base,size,itemName:base+' • '+size}:r);
+      c.extraReturns=(c.extraReturns||[]).map(r=>String(r.id||'')===rid?{...r,baseItemName:base,size,itemName:base+' • '+size}:r);
+      if(c.shareToken){try{await setDoc(doc(db,'serviceShares',c.shareToken),serviceSharePayload(c));}catch(err){alert('साइज सेव हो गया, लेकिन शेयर लिंक अपडेट नहीं हुआ: '+err.message);}}
+      renderCustomerService();alert('वापसी का साइज सेव हो गया।');
+    }catch(err){btn.disabled=false;alert('साइज सेव नहीं हुआ: '+err.message);}
   });
 
   // Payment save
