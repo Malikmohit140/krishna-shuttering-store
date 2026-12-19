@@ -52,10 +52,11 @@ main{max-width:900px;padding:14px}
 
 /* Version 14: compact bilingual-free auth controls and owner-first layout
 /* Version 15: customer payment ledger and outstanding balance */ */
-.auth-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0 14px;padding:10px;background:#e7edf4;border:1px solid #d6e0ea;border-radius:14px;box-shadow:0 3px 12px #183b5610}
+.auth-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:12px 0 14px;padding:10px;background:#e7edf4;border:1px solid #d6e0ea;border-radius:14px;box-shadow:0 3px 12px #183b5610}
 .auth-actions button{margin:0;min-height:46px;font-size:15px;font-weight:800;letter-spacing:.2px;border-radius:10px}
 .auth-actions .auth-login{background:linear-gradient(120deg,#1c4968,#183b56);color:#fff;box-shadow:0 3px 8px #183b5624}
 .auth-actions .auth-logout{background:#fff0ed;color:#963d32;border:1px solid #e9c9c2}
+.auth-actions .auth-refresh{background:#e6f2ff;color:#174c78;border:1px solid #b9d6ef}
 .auth-actions button:disabled{opacity:.48;filter:saturate(.55);cursor:not-allowed}
 #ownerPanel{margin-top:0}
 #customerPanel{margin-top:14px;border-top:3px solid var(--accent)}
@@ -151,7 +152,7 @@ main{max-width:900px;padding:14px}
 <body>
 <header><h1>कृष्णा शटरिंग स्टोर</h1><p>पानीपत चुंगी के पास, गोहाना, हरियाणा</p><div class="header-contacts"><a href="tel:7404388516">मोहित मलिक: 7404388516</a><a href="tel:7419188516">दुकान: 7419188516</a><a href="tel:9306945458">Rajneesh: 9306945458</a></div></header>
 <main>
-<div id="authActions" class="auth-actions no-print"><button id="ownerLoginBtn" class="auth-login">Login</button><button id="logoutBtn" class="auth-logout" disabled>Logout</button></div>
+
 <section id="ownerLogin" class="panel hide"><h2>Login</h2><p class="small">आप और आपके पार्टनर एक ही लॉगिन का उपयोग कर सकते हैं।</p><label>ईमेल</label><input id="email" type="email" value="malikmohit140@gmail.com" autocomplete="username"><label>पासवर्ड</label><input id="password" type="password" autocomplete="current-password"><button class="primary" id="loginBtn">लॉगिन करें</button><button id="forgotBtn">पासवर्ड भूल गए?</button><button id="backPublicBtn">ग्राहक पेज पर वापस</button><p id="loginMsg" class="small"></p></section>
 <section id="ownerPanel" class="hide">
 <div class="panel top"><div><strong>दुकान प्रबंधन</strong><div class="small" id="syncState">डेटा कनेक्ट हो रहा है…</div></div></div>
@@ -289,6 +290,7 @@ main{max-width:900px;padding:14px}
 <div class="no-print"><button class="primary" onclick="window.print()">प्रिंट / PDF सेव करें</button></div>
 </section>
 <section id="sharePanel" class="panel"><div class="top"><div><h2 id="shareCustomerTitle">ग्राहक खाता</h2><div class="small">यह केवल देखने के लिए है। इसमें कोई बदलाव नहीं किया जा सकता।</div></div><span class="pill" id="shareStatus">हिसाब लोड हो रहा है…</span></div><div id="sharedLedger"><div class="mutedbox"><b>ग्राहक का हिसाब खोला जा रहा है</b><p class="small">कृपया प्रतीक्षा करें। यदि हिसाब नहीं खुलता, तो नीचे तकनीकी स्थिति दिखाई जाएगी।</p></div></div><p class="small">कृष्णा शटरिंग स्टोर • ग्राहक हिसाब</p></section>
+<div id="authActions" class="auth-actions no-print"><button id="ownerLoginBtn" class="auth-login">Login</button><button id="logoutBtn" class="auth-logout" disabled>Logout</button><button id="refreshAppBtn" class="auth-refresh" type="button">Refresh</button></div>
 </main>
 <script>
 // Share links: reveal the read-only area immediately, before Firebase module startup.
@@ -1735,7 +1737,7 @@ function showCustomerView(which){
 }
 $('showRatesBtn').onclick=()=>showCustomerView('rates');
 $('showRulesBtn').onclick=()=>showCustomerView('rules');
-$('ownerLoginBtn').onclick=()=>{$('ownerLogin').classList.remove('hide');$('email').focus()};$('backPublicBtn').onclick=()=>$('ownerLogin').classList.add('hide');
+$('ownerLoginBtn').onclick=()=>{$('ownerLogin').classList.remove('hide');$('email').focus()};$('backPublicBtn').onclick=()=>$('ownerLogin').classList.add('hide');$('refreshAppBtn').onclick=()=>{if(confirm('पूरी KSS एप्लिकेशन रिफ्रेश करें?')){window.location.reload()}};
 $('loginBtn').onclick=async()=>{$('loginMsg').textContent='लॉगिन हो रहा है…';try{await signInWithEmailAndPassword(auth,$('email').value.trim(),$('password').value);$('loginMsg').textContent=''}catch(e){$('loginMsg').textContent='लॉगिन नहीं हुआ: '+e.message}};
 $('forgotBtn').onclick=async()=>{const email=$('email').value.trim();if(!email){$('loginMsg').textContent='पहले ईमेल पता भरें।';return}try{await sendPasswordResetEmail(auth,email);$('loginMsg').textContent='यदि ईमेल पंजीकृत है, तो रीसेट लिंक भेज दिया गया है। Spam/Junk भी देखें।'}catch(e){$('loginMsg').textContent='रीसेट ईमेल नहीं भेजा जा सका: '+e.message}};
 $('logoutBtn').onclick=()=>signOut(auth);
