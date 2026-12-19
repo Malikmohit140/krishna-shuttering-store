@@ -582,6 +582,34 @@ async function createServiceShare(customerId){
   }
   return token;
 }
+// Use the same size-aware label in every WhatsApp summary, including older records.
+function waMaterialLabel(e){
+ const name=String(e.baseItemName||e.itemName||'सामान').trim();
+ const size=String(e.size||'').trim();
+ if(size&&!name.includes(' • '))return name+' • '+size;
+ return name;
+}
+function waReturnLabel(r,e){
+ if(r.size){const base=String(r.baseItemName||r.itemName||e?.baseItemName||e?.itemName||'सामान').split(' • ')[0];return base+' • '+r.size;}
+ return r.itemName|| (e?waMaterialLabel(e):'सामान');
+}
+// Customer-wise totals: dispatch quantities less linked returns, grouped by material and size.
+function waStockBreakdown(logs){
+ const groups=new Map();
+ for(const e of logs){
+  const name=String(e.baseItemName||e.itemName||'सामान').split(' • ')[0].trim();
+  const label=waMaterialLabel(e),calc=serviceEntryCalc(e),out=Number(e.outQty)||0;
+  if(!groups.has(name))groups.set(name,{out:0,back:0,left:0,sizes:new Map()});
+  const g=groups.get(name);g.out+=out;g.back+=calc.returned;g.left+=calc.remaining;
+  const t=g.sizes.get(label)||{out:0,back:0,left:0};t.out+=out;t.back+=calc.returned;t.left+=calc.remaining;g.sizes.set(label,t);
+ }
+ const lines=[];
+ for(const [name,g] of groups){
+  lines.push(`${name}: कुल भेजा ${g.out} नग | वापस ${g.back} नग | बाकी ${g.left} नग`);
+  for(const [label,t] of g.sizes)lines.push(`  ${label}: भेजा ${t.out}, वापस ${t.back}, बाकी ${t.left} नग`);
+ }
+ return lines.join('\n')||'कोई सामान दर्ज नहीं';
+}
 function serviceWhatsAppLink(c,token){
   const phone=String(c.phone||'').replace(/\D/g,'');
   if(!phone||phone.length<10)return null;
@@ -605,7 +633,7 @@ function serviceWhatsAppLink(c,token){
       const lastReturnDate=itemReturns.reduce((latest,r)=>String(r.date||'')>latest?String(r.date||''):latest,'');
       const endDate=calc.remaining>0?todayISO():(lastReturnDate||e.outDate);
       const totalDays=serviceDays(e.outDate,endDate);
-      msg+=`\n${showDate(e.outDate)}: ${e.itemName||'सामान'} — ${Number(e.outQty)||0} नग दिया\n`;
+      msg+=`\n${showDate(e.outDate)}: ${waMaterialLabel(e)} — ${Number(e.outQty)||0} नग दिया\n`;
       msg+=`इस एंट्री की कुल अवधि: ${totalDays} दिन\n`;
       if(e.note)msg+=`  नोट: ${e.note}\n`;
       if(itemReturns.length){
@@ -625,8 +653,8 @@ function serviceWhatsAppLink(c,token){
   }else msg+='अभी कोई सामान नहीं दिया गया।\n';
 
   const returns=[];
-  sum.logs.forEach(e=>(e.returns||[]).forEach(r=>returns.push({date:r.date,itemName:r.itemName||e.itemName||'सामान',qty:Number(r.qty)||0,note:r.note||''})));
-  (Array.isArray(c.extraReturns)?c.extraReturns:[]).forEach(r=>returns.push({date:r.date,itemName:r.itemName||'सामान',qty:Number(r.qty)||0,note:r.note||'',extra:true}));
+  sum.logs.forEach(e=>(e.returns||[]).forEach(r=>returns.push({date:r.date,itemName:waReturnLabel(r,e),qty:Number(r.qty)||0,note:r.note||''})));
+  (Array.isArray(c.extraReturns)?c.extraReturns:[]).forEach(r=>returns.push({date:r.date,itemName:waReturnLabel(r,null),qty:Number(r.qty)||0,note:r.note||'',extra:true}));
   returns.sort((a,b)=>String(a.date||'').localeCompare(String(b.date||'')));
   msg+='\n*सामान वापसी का कुल रिकॉर्ड:*\n';
   if(returns.length){
@@ -643,10 +671,11 @@ function serviceWhatsAppLink(c,token){
   sum.logs.forEach(e=>{
     const qty=serviceEntryCalc(e).remaining;
     if(qty>0){
-      const name=String(e.itemName||'सामान').trim()||'सामान';
+      const name=waMaterialLabel(e);
       pendingByItem[name]=(pendingByItem[name]||0)+qty;
     }
   });
+  msg+='\n*साइज के अनुसार कुल हिसाब:*\n'+waStockBreakdown(sum.logs)+'\n';
   const pendingLines=Object.entries(pendingByItem).map(([name,qty])=>`${name}: ${qty} नग बाकी`);
   msg+='\n*अभी बाकी सामान:*\n'+(pendingLines.length?pendingLines.join('\n'):'कोई सामान बाकी नहीं है')+'\n\n';
   msg+=`धन्यवाद\nकृष्णा शटरिंग स्टोर\nमोहित मलिक: 7404388516\nदुकान: 7419188516`;
@@ -661,7 +690,7 @@ function serviceDailyWhatsApp(c,date){
  const previous=new Map(),today=new Map(),notes=[];
  const add=(map,name,qty)=>map.set(name,(map.get(name)||0)+qty);
  logs.forEach(e=>{
-  const name=e.itemName||'सामान',out=Number(e.outQty)||0;
+  const name=waMaterialLabel(e),out=Number(e.outQty)||0;
   if(e.outDate<date){
    const returned=(Array.isArray(e.returns)?e.returns:[]).filter(r=>r.date&&r.date<date).reduce((s,r)=>s+(Number(r.qty)||0),0);
    const left=Math.max(0,out-returned);if(left)add(previous,name,left);
@@ -670,8 +699,8 @@ function serviceDailyWhatsApp(c,date){
  const line=map=>[...map].map(([name,qty])=>`${name} — ${qty} नग`).join(', ')||'कोई नहीं';
  let msg=`नमस्ते ${c.name} जी,\n*कृष्णा शटरिंग स्टोर*\n\n*तारीख: ${label(date)}*\n\n*आज भेजा गया सामान:*\n${line(today)}\n\n*इस तारीख से पहले का बाकी सामान:*\n${line(previous)}\n`;
  const returns=[];const seen=new Map();
- logs.forEach(e=>(e.returns||[]).filter(r=>r.date===date).forEach(r=>{const name=r.itemName||e.itemName||'सामान';add(seen,name,Number(r.qty)||0);if(r.note)notes.push(`${name} वापसी: ${r.note}`);}));
- (c.extraReturns||[]).filter(r=>r.date===date).forEach(r=>{add(seen,r.itemName||'सामान',Number(r.qty)||0);if(r.note)notes.push(`वापसी: ${r.note}`);});
+ logs.forEach(e=>(e.returns||[]).filter(r=>r.date===date).forEach(r=>{const name=waReturnLabel(r,e);add(seen,name,Number(r.qty)||0);if(r.note)notes.push(`${name} वापसी: ${r.note}`);}));
+ (c.extraReturns||[]).filter(r=>r.date===date).forEach(r=>{add(seen,waReturnLabel(r,null),Number(r.qty)||0);if(r.note)notes.push(`वापसी: ${r.note}`);});
  if(seen.size)msg+=`\n*इस तारीख को वापस आया:*\n${line(seen)}\n`;
  msg+=`\nधन्यवाद\nकृष्णा शटरिंग स्टोर\n`;
  if(notes.length)msg+=`\n*नोट:*\n${notes.join('\n')}`;
@@ -757,7 +786,8 @@ function renderCustomerService(){
         </div>
         <div class="mutedbox small">${calc.daily?`किराया अब तक: <b class="price">${serviceMoney(calc.totalRent)}</b> • ${calc.days} दिन • ${calc.unitsDays} मात्रा-दिन`:'दैनिक रेट सेव नहीं है'}</div>
         ${(e.returns||[]).length?`<div class="service-return"><b>वापसी का इतिहास</b>${e.returns.map(r=>`<div class="small">${esc(r.date||'')} • ${Number(r.qty)||0} नग${r.note?' • '+esc(r.note):''}</div>`).join('')}</div>`:''}
-        <p class="small">वापसी ऊपर दिए गए एक ही कॉलम से दर्ज करें।</p>
+        <button type="button" data-service-size="${esc(e.id)}" style="margin-top:8px">${e.size?'साइज सुधारें':'पुरानी एंट्री में साइज डालें'}</button>
+        <p class="small">वापसी ऊपर दिए गए कॉलम से दर्ज करें। उसी साइज का सामान चुनें।</p>
         </div>
       </details>`;
     });
@@ -903,6 +933,67 @@ function renderCustomerService(){
       renderCustomerService();renderCash();renderDashboard();alert('ग्राहक खाता और सामान एंट्री डिलीट हो गईं। सभी भुगतान कैशबुक में नाम, तारीख और रकम सहित सुरक्षित रखे गए हैं।');
     }
     catch(err){btn.disabled=false;alert('डिलीट पूरा नहीं हो पाया: '+err.message+'। कुछ पुराने रिकॉर्ड बाकी हो सकते हैं; कृपया खाता दोबारा जाँचें।');}
+  });
+
+  // Assign sizes to historical dispatches without changing total quantity or rent.
+  $('serviceCustomerList').querySelectorAll('[data-service-size]').forEach(btn=>btn.onclick=async()=>{
+    const e=serviceEntries.find(x=>x.id===btn.dataset.serviceSize);if(!e)return;
+    const base=e.baseItemName||String(e.itemName||'').split(' • ')[0];
+    const oldSize=e.size||'';
+    const raw=prompt('साइज लिखें (प्लेट 3×2, गटर 10 फुट आदि):',oldSize);if(raw===null)return;
+    const size=normalizeInventorySize(base,raw);if(!size){alert('साइज भरें।');return;}
+    const total=Number(e.outQty)||0;
+    const hasReturns=(e.returns||[]).some(r=>Number(r.qty)>0);
+    let parts=[{size,qty:total}];
+    if(total>1){
+      const q=prompt('इस साइज के कितने नग हैं? कुल '+total+'। बाकी के लिए दूसरा साइज पूछा जाएगा।',String(total));if(q===null)return;
+      const n=Number(q);if(!Number.isInteger(n)||n<1||n>total){alert('सही संख्या भरें।');return;}
+      parts=[{size,qty:n}];let left=total-n;
+      while(left>0){
+        const r=prompt('बाकी '+left+' नग का अगला साइज:');if(r===null)return;
+        const z=normalizeInventorySize(base,r);if(!z){alert('साइज खाली है।');return;}
+        const a=prompt(z+' के कितने नग?',String(left));if(a===null)return;
+        const k=Number(a);if(!Number.isInteger(k)||k<1||k>left){alert('सही संख्या भरें।');return;}
+        parts.push({size:z,qty:k});left-=k;
+      }
+    }
+    // Allocate each historical return by size, keeping its original date and note.
+    const allocated=parts.map(()=>[]), capacity=parts.map(p=>p.qty);
+    const history=[...(e.returns||[])].sort((a,b)=>String(a.date||'').localeCompare(String(b.date||'')));
+    for(const r of history){
+      let left=Number(r.qty)||0;
+      if(!Number.isInteger(left)||left<0){alert('पुरानी वापसी की संख्या सही नहीं है। कोई बदलाव नहीं हुआ।');return;}
+      for(let i=0;i<parts.length&&left>0;i++){
+        const max=Math.min(left,capacity[i]);if(!max)continue;
+        let take=max;
+        if(parts.length>1){
+          const v=prompt('वापसी '+(r.date||'')+' : '+r.qty+' नग।\n'+parts[i].size+' के कितने वापस आए? (0 से '+max+')',String(max));
+          if(v===null)return;take=Number(v);
+          if(v.trim()===''||!Number.isInteger(take)||take<0||take>max){alert('वापसी की संख्या सही भरें। कोई बदलाव नहीं हुआ।');return;}
+        }
+        if(take){allocated[i].push({...r,qty:take,itemName:base+' • '+parts[i].size,baseItemName:base,size:parts[i].size});capacity[i]-=take;left-=take;}
+      }
+      if(left){alert('इस तारीख की पूरी वापसी का साइज बाँटें। कोई बदलाव नहीं हुआ।');return;}
+    }
+    if(!confirm('साइज सेव करें? कुल भेजे गए '+total+' नग और रेट नहीं बदलेंगे।'))return;
+    const make=(part)=>({baseItemName:base,size:part.size,itemName:base+' • '+part.size,outQty:part.qty});
+    try{
+      btn.disabled=true;const batch=writeBatch(db);
+      const first=make(parts[0]);
+      if(hasReturns)first.returns=allocated[0];
+      batch.update(doc(db,'serviceEntries',e.id),{...first,updatedAt:serverTimestamp()});
+      const added=[];
+      for(const [partIndex,part] of parts.slice(1).entries()){
+        const ref=doc(collection(db,'serviceEntries'));
+        const copy={...e,...make(part),returns:allocated[partIndex+1],createdAt:e.createdAt||new Date().toISOString(),updatedAt:new Date().toISOString()};
+        delete copy.id;delete copy.legacyEntryId;delete copy.legacyCollection;
+        batch.set(ref,copy);added.push({id:ref.id,...copy});
+      }
+      await batch.commit();Object.assign(e,first);serviceEntries.push(...added);
+      const c=serviceCustomers.find(x=>x.id===e.customerId);
+      if(c&&c.shareToken){try{await setDoc(doc(db,'serviceShares',c.shareToken),serviceSharePayload(c));}catch(err){alert('साइज सेव है, लेकिन शेयर लिंक अपडेट नहीं हुआ: '+err.message);}}
+      renderCustomerService();renderInventory();renderDashboard();alert('साइज सेव हो गया।');
+    }catch(err){btn.disabled=false;alert('साइज सेव नहीं हुआ: '+err.message);}
   });
 
   // One consolidated return form per customer.
@@ -1156,14 +1247,14 @@ function sendCustomerWhatsApp(reminder){
  const lines=[];
  x.mine.slice().sort((a,b)=>String(a.outDate||'').localeCompare(String(b.outDate||''))).forEach(e=>{
   const calc=serviceEntryCalc(e);
-  lines.push(`${showDate(e.outDate)} | ${e.itemName||'सामान'} | भेजा ${Number(e.outQty)||0} नग | वापस ${calc.returned} नग | बाकी ${calc.remaining} नग | किराया ${serviceMoney(calc.totalRent)}`);
-  (e.returns||[]).slice().sort((a,b)=>String(a.date||'').localeCompare(String(b.date||''))).forEach(r=>lines.push(`  वापसी ${showDate(r.date)}: ${Number(r.qty)||0} नग${r.note?' — '+r.note:''}`));
+  lines.push(`${showDate(e.outDate)} | ${waMaterialLabel(e)} | भेजा ${Number(e.outQty)||0} नग | वापस ${calc.returned} नग | बाकी ${calc.remaining} नग | किराया ${serviceMoney(calc.totalRent)}`);
+  (e.returns||[]).slice().sort((a,b)=>String(a.date||'').localeCompare(String(b.date||''))).forEach(r=>lines.push(`  वापसी ${showDate(r.date)}: ${waReturnLabel(r,e)} — ${Number(r.qty)||0} नग${r.note?' — '+r.note:''}`));
  });
  const paymentLines=x.payments.slice().sort((a,b)=>String(a.date||'').localeCompare(String(b.date||''))).map(p=>`${showDate(p.date)}: ${serviceMoney(p.amount)} जमा${p.note?' ('+p.note+')':''}`);
  const pendingByItem={};
- x.mine.forEach(e=>{const n=serviceEntryCalc(e).remaining;if(n>0){const key=String(e.itemName||'सामान');pendingByItem[key]=(pendingByItem[key]||0)+n;}});
+ x.mine.forEach(e=>{const n=serviceEntryCalc(e).remaining;if(n>0){const key=waMaterialLabel(e);pendingByItem[key]=(pendingByItem[key]||0)+n;}});
  const pendingText=Object.entries(pendingByItem).map(([name,qty])=>`${name}: ${qty} नग`).join('\n')||'कोई सामान बाकी नहीं';
- const receipt=`*कृष्णा शटरिंग स्टोर*\nग्राहक: ${x.c.name||''}\nतारीख: ${showDate(todayISO())}\n\n*सामान भेजने/वापसी का विवरण:*\n${lines.join('\n')||'अभी कोई सामान एंट्री नहीं है।'}\n\n*जमा भुगतान:*\n${paymentLines.join('\n')||'अभी कोई भुगतान दर्ज नहीं है।'}\n\nकुल किराया: ${serviceMoney(x.rent)}\nजमा भुगतान: ${serviceMoney(x.paid)}\n*बकाया रकम: ${serviceMoney(x.due)}*\n*बाकी सामान:*\n${pendingText}\n\nमोहित मलिक: 7404388516\nदुकान: 7419188516`;
+ const receipt=`*कृष्णा शटरिंग स्टोर*\nग्राहक: ${x.c.name||''}\nतारीख: ${showDate(todayISO())}\n\n*सामान भेजने/वापसी का विवरण:*\n${lines.join('\n')||'अभी कोई सामान एंट्री नहीं है।'}\n\n*जमा भुगतान:*\n${paymentLines.join('\n')||'अभी कोई भुगतान दर्ज नहीं है।'}\n\nकुल किराया: ${serviceMoney(x.rent)}\nजमा भुगतान: ${serviceMoney(x.paid)}\n*बकाया रकम: ${serviceMoney(x.due)}*\n*साइज के अनुसार कुल हिसाब:*\n${waStockBreakdown(x.mine)}\n\n*बाकी सामान:*\n${pendingText}\n\nमोहित मलिक: 7404388516\nदुकान: 7419188516`;
  const message=reminder?`नमस्ते ${x.c.name||''} जी, कृष्णा शटरिंग स्टोर के हिसाब के अनुसार आपका बकाया ${serviceMoney(x.due)} है और ${x.qty} नग सामान वापस आना बाकी है। कृपया भुगतान/वापसी की जानकारी दें।\n\n${receipt}`:receipt;
  const opened=window.open('https://wa.me/'+phone+'?text='+encodeURIComponent(message),'_blank');
  if(!opened)alert('WhatsApp नहीं खुला। ब्राउज़र में पॉप-अप की अनुमति दें या लिंक दोबारा दबाएँ।');
