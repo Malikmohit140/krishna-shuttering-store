@@ -691,16 +691,6 @@ function renderCustomerService(){
         <div class="rent-stat"><span class="small">बाकी सामान</span><b>${sum.pendingItems}</b></div>
       </div>
 
-      <div class="mutedbox" style="margin-bottom:12px">
-        <h3 style="margin:0 0 8px;font-size:14px">भुगतान दर्ज करें</h3>
-        <div class="row">
-          <div><label>रकम (₹)</label><input data-pay-amt="${esc(c.id)}" type="number" min="0.01" step="0.01" placeholder="जैसे 5000"></div>
-          <div><label>तारीख</label><input data-pay-date="${esc(c.id)}" type="date" value="${todayISO()}"></div>
-        </div>
-        <label>नोट (वैकल्पिक)</label><input data-pay-note="${esc(c.id)}" placeholder="नकद / UPI / चेक">
-        <button class="primary" data-pay-save="${esc(c.id)}">भुगतान सेव करें</button>
-        <div style="margin-top:10px"><b class="small">भुगतान का रिकॉर्ड</b>${paymentList}</div>
-      </div>
 
       <div style="display:flex;flex-wrap:wrap;gap:8px;margin:10px 0">
         <button data-sc-edit="${esc(c.id)}">नाम / मोबाइल बदलें</button>
@@ -712,9 +702,29 @@ function renderCustomerService(){
       </div>
       ${!c.phone?'<p class="small error">WhatsApp भेजने के लिए मोबाइल नंबर जरूरी है।</p>':''}
 
-      ${serviceReturnPanel(c,logs)}
-      <h3 style="margin:14px 0 8px;font-size:14px">सामान की एंट्री</h3>
-      ${cards||'<p class="small">इस ग्राहक की अभी कोई सामान एंट्री नहीं है।</p>'}
+      <details class="kss-section-toggle" style="margin:12px 0;border:1px solid #cbd5df;border-radius:12px;padding:10px 12px">
+        <summary style="cursor:pointer;font-weight:700;color:#17445c">पेमेंट आई — भुगतान और रिकॉर्ड</summary>
+        <div class="mutedbox" style="margin-top:10px">
+        <div class="item"><b>अभी बकाया: ${serviceMoney(sum.due)}</b></div>
+        <h3 style="margin:0 0 8px;font-size:14px">भुगतान दर्ज करें</h3>
+        <div class="row">
+          <div><label>रकम (₹)</label><input data-pay-amt="${esc(c.id)}" type="number" min="0.01" step="0.01" placeholder="जैसे 5000"></div>
+          <div><label>तारीख</label><input data-pay-date="${esc(c.id)}" type="date" value="${todayISO()}"></div>
+        </div>
+        <label>नोट (वैकल्पिक)</label><input data-pay-note="${esc(c.id)}" placeholder="नकद / UPI / चेक">
+        <button class="primary" data-pay-save="${esc(c.id)}">भुगतान सेव करें</button>
+        <div style="margin-top:10px"><b class="small">भुगतान का रिकॉर्ड</b>${paymentList}</div>
+      </div>
+      </details>
+
+      <details class="kss-section-toggle" style="margin:12px 0;border:1px solid #cbd5df;border-radius:12px;padding:10px 12px">
+        <summary style="cursor:pointer;font-weight:700;color:#17445c">सामान वापस आया — वापसी दर्ज करें</summary>
+        ${serviceReturnPanel(c,logs)}
+      </details>
+      <details class="kss-section-toggle" style="margin:12px 0;border:1px solid #cbd5df;border-radius:12px;padding:10px 12px">
+        <summary style="cursor:pointer;font-weight:700;color:#17445c">सामान भेजा गया — एंट्री लिस्ट (${logs.length})</summary>
+        <div style="margin-top:8px">${cards||'<p class="small">इस ग्राहक की अभी कोई सामान एंट्री नहीं है।</p>'}</div>
+      </details>
     </div>`;
   }).join(''):'<div class="mutedbox small">'+(activeCustomers.length?'इस खोज से कोई ग्राहक नहीं मिला।':'अभी कोई सक्रिय ग्राहक नहीं है। नया ग्राहक जोड़ें या पुराने खाते नीचे देखें।')+'</div>';
   const archived=serviceCustomers.filter(c=>c.archived);
