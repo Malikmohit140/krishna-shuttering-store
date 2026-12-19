@@ -1503,19 +1503,7 @@ function openServiceReceipt(c){
   <div class="footer">यह रसीद कृष्णा शटरिंग स्टोर द्वारा जारी की गई है।<br>
   <button class="no-print" onclick="window.print()" style="margin-top:12px;padding:10px 20px;font-size:15px;cursor:pointer">प्रिंट / PDF सेव करें</button></div>
   
-<script>
-(function(){
- const root=document.documentElement, menu=document.getElementById('viewMenu'), btn=document.getElementById('viewMenuBtn');
- if(!menu||!btn)return;
- function setView(mode){root.classList.toggle('phone-view',mode==='phone');root.classList.toggle('desktop-view',mode==='desktop');try{localStorage.setItem('kss_view_mode',mode)}catch(e){}menu.classList.add('hide');btn.setAttribute('aria-expanded','false')}
- let saved='phone';try{saved=localStorage.getItem('kss_view_mode')||'phone'}catch(e){}setView(saved);
- btn.addEventListener('click',function(){menu.classList.toggle('hide');btn.setAttribute('aria-expanded',String(!menu.classList.contains('hide')))});
- document.getElementById('phoneViewBtn').addEventListener('click',function(){setView('phone')});
- document.getElementById('desktopViewBtn').addEventListener('click',function(){setView('desktop')});
- document.addEventListener('click',function(e){if(!e.target.closest('.view-menu-wrap')){menu.classList.add('hide');btn.setAttribute('aria-expanded','false')}});
-})();
-</script>
-</body></html>`);
+  </body></html>`);
   w.document.close();
   setTimeout(()=>w.print(),400);
 }
@@ -2090,6 +2078,19 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
     });
   });
 }
+</script>
+
+<script>
+(function(){
+ const root=document.documentElement, menu=document.getElementById('viewMenu'), btn=document.getElementById('viewMenuBtn');
+ if(!menu||!btn)return;
+ function setView(mode){root.classList.toggle('phone-view',mode==='phone');root.classList.toggle('desktop-view',mode==='desktop');try{localStorage.setItem('kss_view_mode',mode)}catch(e){}menu.classList.add('hide');btn.setAttribute('aria-expanded','false')}
+ let saved='phone';try{saved=localStorage.getItem('kss_view_mode')||'phone'}catch(e){}setView(saved);
+ btn.addEventListener('click',function(){menu.classList.toggle('hide');btn.setAttribute('aria-expanded',String(!menu.classList.contains('hide')))});
+ document.getElementById('phoneViewBtn').addEventListener('click',function(){setView('phone')});
+ document.getElementById('desktopViewBtn').addEventListener('click',function(){setView('desktop')});
+ document.addEventListener('click',function(e){if(!e.target.closest('.view-menu-wrap')){menu.classList.add('hide');btn.setAttribute('aria-expanded','false')}});
+})();
 </script>
 
 </body></html>
