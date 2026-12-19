@@ -620,7 +620,7 @@ function serviceWhatsAppLink(c,token){
   msg+=`धन्यवाद\nकृष्णा शटरिंग स्टोर\nमोहित मलिक: 7404388516\nदुकान: 7419188516`;
   return 'https://wa.me/91'+phone+'?text='+encodeURIComponent(msg);
 }
-function serviceReturnPanel(c,logs){
+function serviceReturnPanel(c,logs,historyOnly=false){
  const items=[...new Set(logs.map(e=>String(e.itemName||'')).filter(Boolean))];
  const rows=items.map(name=>{const list=logs.filter(e=>e.itemName===name),sent=list.reduce((a,e)=>a+(Number(e.outQty)||0),0),remaining=list.reduce((a,e)=>a+serviceEntryCalc(e).remaining,0);return {name,sent,remaining,returned:sent-remaining};});
  const extra=Array.isArray(c.extraReturns)?c.extraReturns:[];
@@ -636,17 +636,15 @@ function serviceReturnPanel(c,logs){
  extra.forEach(r=>addReturn(r,r.itemName||'सामान',true));
  const historyList=[...history.values()].sort((a,b)=>String(b.date).localeCompare(String(a.date)));
  const dateLabel=d=>{const p=String(d||'').split('-');return p.length===3?`${p[2]}/${p[1]}/${p[0]}`:(d||'तारीख उपलब्ध नहीं');};
- return `<div class="mutedbox" style="margin:12px 0"><h3 style="margin:0 0 8px">सामान वापसी — एक ही कॉलम</h3>
+ if(historyOnly) return `<h3 style="margin:16px 0 8px">वापसी की एंट्री लिस्ट</h3>
+ ${historyList.map(h=>`<details class="service-entry-card" style="margin:6px 0;padding:10px 12px"><summary style="cursor:pointer;font-weight:600">${esc(h.item)} — ${h.qty} नग • ${esc(dateLabel(h.date))}</summary><div class="small">वापसी की तारीख: ${esc(dateLabel(h.date))}<br>सामान: ${esc(h.item)} • वापस आया: ${h.qty} नग${h.extra?`<br>अतिरिक्त वापस: ${h.extra} नग`:""}${h.note?`<br>नोट: ${esc(h.note)}`:""}</div></details>`).join('')||'<p class="small">अभी कोई वापसी दर्ज नहीं है।</p>'} `;
+ return `<div class="mutedbox" style="margin:12px 0"><h3 style="margin:0 0 8px">सामान वापस दर्ज करें</h3>
  <p class="small">सबसे पुरानी भेजी एंट्री से पहले वापसी कटेगी।</p>
- ${rows.map(r=>`<div class="item"><b>${esc(r.name)}</b><div class="small">कुल भेजा ${r.sent} • वापस ${r.returned} • बाकी <b>${r.remaining}</b></div></div>`).join('')||'<p class="small">अभी सामान नहीं भेजा गया है।</p>'}
  <label>वापस आया सामान</label><select data-group-item="${esc(c.id)}"><option value="">सामान चुनें</option>${rows.map(r=>`<option value="${esc(r.name)}">${esc(r.name)} — बाकी ${r.remaining}</option>`).join('')}</select>
  <div class="row"><div><label>वापस आई मात्रा</label><input type="number" min="1" step="1" inputmode="numeric" data-group-qty="${esc(c.id)}" placeholder="नग"></div><div><label>वापसी की तारीख</label><input type="date" max="${todayISO()}" value="${todayISO()}" data-group-date="${esc(c.id)}"></div></div>
  <label>नोट (वैकल्पिक)</label><input data-group-note="${esc(c.id)}" placeholder="नोट">
  <button class="primary" data-group-return="${esc(c.id)}">वापसी सेव करें</button>
- <h3 style="margin:16px 0 8px">वापसी की एंट्री लिस्ट</h3>
- ${historyList.map(h=>`<details class="service-entry-card" style="margin:6px 0;padding:10px 12px">
- <summary style="cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:8px;list-style:none;font-weight:600"><span>▸ ${esc(h.item)} — ${h.qty} नग</span><span class="pill">${esc(dateLabel(h.date))}</span></summary>
- <div style="margin-top:10px"><div class="small">वापसी की तारीख: ${esc(dateLabel(h.date))}</div><div class="small">सामान: ${esc(h.item)} • वापस आया: ${h.qty} नग</div>${h.extra?`<div class="small">अतिरिक्त वापस: ${h.extra} नग</div>`:''}${h.note?`<div class="small">नोट: ${esc(h.note)}</div>`:''}</div></details>`).join('')||'<p class="small">अभी कोई वापसी दर्ज नहीं है।</p>'}</div>`;
+ </div>`;
 }
 function renderCustomerService(){
   renderServiceItemOptions();
@@ -717,6 +715,8 @@ function renderCustomerService(){
       </div>
       ${!c.phone?'<p class="small error">WhatsApp भेजने के लिए मोबाइल नंबर जरूरी है।</p>':''}
 
+      ${serviceReturnPanel(c,logs)}
+
       <details class="kss-section-toggle" style="margin:12px 0;border:1px solid #cbd5df;border-radius:12px;padding:10px 12px">
         <summary style="cursor:pointer;font-weight:700;color:#17445c">पेमेंट आई — भुगतान और रिकॉर्ड</summary>
         <div class="mutedbox" style="margin-top:10px">
@@ -733,8 +733,8 @@ function renderCustomerService(){
       </details>
 
       <details class="kss-section-toggle" style="margin:12px 0;border:1px solid #cbd5df;border-radius:12px;padding:10px 12px">
-        <summary style="cursor:pointer;font-weight:700;color:#17445c">सामान वापस आया — वापसी दर्ज करें</summary>
-        ${serviceReturnPanel(c,logs)}
+        <summary style="cursor:pointer;font-weight:700;color:#17445c">सामान वापस आया — एंट्री लिस्ट</summary>
+        ${serviceReturnPanel(c,logs,true)}
       </details>
       <details class="kss-section-toggle" style="margin:12px 0;border:1px solid #cbd5df;border-radius:12px;padding:10px 12px">
         <summary style="cursor:pointer;font-weight:700;color:#17445c">सामान भेजा गया — एंट्री लिस्ट (${logs.length})</summary>
