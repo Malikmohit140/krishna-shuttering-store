@@ -563,7 +563,6 @@ function serviceWhatsAppLink(c,token){
   const phone=String(c.phone||'').replace(/\D/g,'');
   if(!phone||phone.length<10)return null;
   const sum=serviceCustomerSummary(c);
-  const url=location.origin+location.pathname+'?share='+encodeURIComponent(token);
   const showDate=value=>{
     if(!value)return 'तारीख उपलब्ध नहीं';
     const parts=String(value).split('-');
@@ -585,6 +584,7 @@ function serviceWhatsAppLink(c,token){
       const totalDays=serviceDays(e.outDate,endDate);
       msg+=`\n${showDate(e.outDate)}: ${e.itemName||'सामान'} — ${Number(e.outQty)||0} नग दिया\n`;
       msg+=`इस एंट्री की कुल अवधि: ${totalDays} दिन\n`;
+      if(e.note)msg+=`  नोट: ${e.note}\n`;
       if(itemReturns.length){
         itemReturns.forEach(r=>{
           const heldDays=serviceDays(e.outDate,r.date);
@@ -603,10 +603,11 @@ function serviceWhatsAppLink(c,token){
 
   const returns=[];
   sum.logs.forEach(e=>(e.returns||[]).forEach(r=>returns.push({date:r.date,itemName:r.itemName||e.itemName||'सामान',qty:Number(r.qty)||0,note:r.note||''})));
+  (Array.isArray(c.extraReturns)?c.extraReturns:[]).forEach(r=>returns.push({date:r.date,itemName:r.itemName||'सामान',qty:Number(r.qty)||0,note:r.note||'',extra:true}));
   returns.sort((a,b)=>String(a.date||'').localeCompare(String(b.date||'')));
   msg+='\n*सामान वापसी का कुल रिकॉर्ड:*\n';
   if(returns.length){
-    returns.forEach(r=>msg+=`${showDate(r.date)}: ${r.itemName} — ${r.qty} नग वापस आया${r.note?' ('+r.note+')':''}\n`);
+    returns.forEach(r=>msg+=`${showDate(r.date)}: ${r.itemName} — ${r.qty} नग वापस आया${r.extra?' (अतिरिक्त)':''}${r.note?' ('+r.note+')':''}\n`);
   }else msg+='अभी कोई सामान वापस नहीं आया।\n';
 
   const payments=[...sum.payments].sort((a,b)=>String(a.date||'').localeCompare(String(b.date||'')));
@@ -625,7 +626,6 @@ function serviceWhatsAppLink(c,token){
   });
   const pendingLines=Object.entries(pendingByItem).map(([name,qty])=>`${name}: ${qty} नग बाकी`);
   msg+='\n*अभी बाकी सामान:*\n'+(pendingLines.length?pendingLines.join('\n'):'कोई सामान बाकी नहीं है')+'\n\n';
-  msg+=`पूरा डिटेल देखने के लिए लिंक खोलें:\n${url}\n\n`;
   msg+=`धन्यवाद\nकृष्णा शटरिंग स्टोर\nमोहित मलिक: 7404388516\nदुकान: 7419188516`;
   return 'https://wa.me/91'+phone+'?text='+encodeURIComponent(msg);
 }
@@ -725,7 +725,12 @@ function renderCustomerService(){
         <div class="rent-stat"><span class="small">कुल किराया</span><b class="price">${serviceMoney(sum.totalRent)}</b></div>
         <div class="rent-stat"><span class="small">जमा भुगतान</span><b style="color:#17623e">${serviceMoney(sum.paid)}</b></div>
         <div class="rent-stat"><span class="small">बकाया</span><b style="color:${sum.due>0?'#a33225':'#17623e'}">${serviceMoney(sum.due)}</b></div>
-        <div class="rent-stat"><span class="small">बाकी सामान</span><b>${sum.pendingItems}</b></div>
+        <details class="rent-stat" style="cursor:pointer;background:#e8f2ff;border:1px solid #a8c6e6;grid-column:1/-1">
+        <summary style="cursor:pointer;font-weight:700;color:#17496c">बाकी सामान — ${sum.pendingItems} नग ▾</summary>
+        <div style="margin-top:8px;cursor:default">
+          ${(()=>{const items=new Map();logs.forEach(e=>{const q=serviceEntryCalc(e).remaining;if(q>0){const n=e.itemName||'सामान';items.set(n,(items.get(n)||0)+q);}});return items.size?[...items].map(([n,q])=>`<div style="display:flex;justify-content:space-between;gap:8px;padding:7px 0;border-top:1px solid #c8d9e8"><b>${esc(n)}</b><span>${q} नग बाकी</span></div>`).join(''):'<p class="small">कोई सामान बाकी नहीं है।</p>';})()}
+        </div>
+        </details>
       </div>
 
 
@@ -733,7 +738,6 @@ function renderCustomerService(){
         <button data-sc-edit="${esc(c.id)}">नाम / मोबाइल बदलें</button>
         ${c.archived?`<button data-sc-restore="${esc(c.id)}">पुराने खाते से वापस लाएँ</button>`:`<button data-sc-archive="${esc(c.id)}">पुराने ग्राहक में रखें</button>`}
         ${sum.isClear?`<button class="danger" data-sc-delete="${esc(c.id)}">स्थायी डिलीट</button>`:''}
-        <button class="primary" data-wa-share="${esc(c.id)}" ${!c.phone?'disabled':''}>WhatsApp लिंक भेजें</button>
         <button data-wa-report="${esc(c.id)}" ${!c.phone?'disabled':''}>अपडेटेड रिपोर्ट भेजें</button>
         ${sum.isClear?`<button data-pdf-receipt="${esc(c.id)}" style="background:#155724;color:#fff">PDF रसीद बनाएँ</button>`:''}
       </div>
@@ -764,6 +768,9 @@ function renderCustomerService(){
         <summary style="cursor:pointer;font-weight:700">सामान भेजा गया — एंट्री लिस्ट (${logs.length})</summary>
         <div style="margin-top:8px">${cards||'<p class="small">इस ग्राहक की अभी कोई सामान एंट्री नहीं है।</p>'}</div>
       </details>
+      <div style="margin:12px 0">
+        <button class="primary" data-wa-share="${esc(c.id)}" ${!c.phone?'disabled':''}>WhatsApp पर पूरा हिसाब भेजें</button>
+      </div>
     </div>`;
   }).join(''):'<div class="mutedbox small">'+(activeCustomers.length?'इस खोज से कोई ग्राहक नहीं मिला।':'अभी कोई सक्रिय ग्राहक नहीं है। नया ग्राहक जोड़ें या पुराने खाते नीचे देखें।')+'</div>';
   const archived=serviceCustomers.filter(c=>c.archived);
@@ -905,14 +912,13 @@ function renderCustomerService(){
     const cid=btn.dataset.waShare;
     const c=serviceCustomers.find(x=>x.id===cid);if(!c)return;
     if(!c.phone){alert('पहले मोबाइल नंबर जोड़ें।');return;}
-    btn.disabled=true;btn.textContent='लिंक बन रहा है…';
+    btn.disabled=true;btn.textContent='मैसेज बन रहा है…';
     try{
-      const token=await createServiceShare(cid);
-      const wa=serviceWhatsAppLink(c,token);
+      const wa=serviceWhatsAppLink(c);
       if(wa)window.open(wa,'_blank');
-      else alert('WhatsApp लिंक नहीं बन पाया।');
-    }catch(err){alert('लिंक नहीं बना: '+err.message);}
-    finally{btn.disabled=false;btn.textContent='WhatsApp लिंक भेजें';}
+      else alert('WhatsApp मैसेज नहीं बन पाया।');
+    }catch(err){alert('मैसेज नहीं बन पाया: '+err.message);}
+    finally{btn.disabled=false;btn.textContent='WhatsApp पर पूरा हिसाब भेजें';}
   });
 
   // Updated report (same as share, just refreshes)
@@ -922,8 +928,7 @@ function renderCustomerService(){
     if(!c.phone){alert('मोबाइल नंबर जरूरी है।');return;}
     btn.disabled=true;btn.textContent='भेज रहा है…';
     try{
-      const token=await createServiceShare(cid);
-      const wa=serviceWhatsAppLink(c,token);
+      const wa=serviceWhatsAppLink(c);
       if(wa)window.open(wa,'_blank');
     }catch(err){alert('रिपोर्ट नहीं भेजी जा सकी: '+err.message);}
     finally{btn.disabled=false;btn.textContent='अपडेटेड रिपोर्ट भेजें';}
