@@ -691,7 +691,7 @@ function serviceWhatsAppLink(c,token){
   msg+='\n*साइज के अनुसार कुल हिसाब:*\n'+waStockBreakdown(sum.logs)+'\n';
   const pendingLines=Object.entries(pendingByItem).map(([name,qty])=>`${name}: ${qty} नग बाकी`);
   msg+='\n*अभी बाकी सामान:*\n'+(pendingLines.length?pendingLines.join('\n'):'कोई सामान बाकी नहीं है')+'\n\n';
-  msg+=`धन्यवाद\nकृष्णा शटरिंग स्टोर\nमोहित मलिक: 7404388516\nदुकान: 7419188516`;
+  msg+=`धन्यवाद\nकृष्णा शटरिंग स्टोर\nमोहित मलिक: 7404388516\nदुकान: 7419188516\nरजनीश: 9306945458`;
   return 'https://wa.me/91'+phone+'?text='+encodeURIComponent(msg);
 }
 // Daily WhatsApp summary: previous balance and all dispatches on the selected date.
@@ -715,7 +715,7 @@ function serviceDailyWhatsApp(c,date){
  logs.forEach(e=>(e.returns||[]).filter(r=>r.date===date).forEach(r=>{const name=waReturnLabel(r,e);add(seen,name,Number(r.qty)||0);if(r.note)notes.push(`${name} वापसी: ${r.note}`);}));
  (c.extraReturns||[]).filter(r=>r.date===date).forEach(r=>{add(seen,waReturnLabel(r,null),Number(r.qty)||0);if(r.note)notes.push(`वापसी: ${r.note}`);});
  if(seen.size)msg+=`\n*इस तारीख को वापस आया:*\n${line(seen)}\n`;
- msg+=`\nधन्यवाद\nकृष्णा शटरिंग स्टोर\n`;
+ msg+=`\nधन्यवाद\nकृष्णा शटरिंग स्टोर\nमोहित मलिक: 7404388516\nदुकान: 7419188516\nरजनीश: 9306945458\n`;
  if(notes.length)msg+=`\n*नोट:*\n${notes.join('\n')}`;
  return 'https://wa.me/'+(phone.length===10?'91'+phone:phone)+'?text='+encodeURIComponent(msg);
 }
@@ -1315,7 +1315,7 @@ function sendCustomerWhatsApp(reminder){
  const pendingByItem={};
  x.mine.forEach(e=>{const n=serviceEntryCalc(e).remaining;if(n>0){const key=waMaterialLabel(e);pendingByItem[key]=(pendingByItem[key]||0)+n;}});
  const pendingText=Object.entries(pendingByItem).map(([name,qty])=>`${name}: ${qty} नग`).join('\n')||'कोई सामान बाकी नहीं';
- const receipt=`*कृष्णा शटरिंग स्टोर*\nग्राहक: ${x.c.name||''}\nतारीख: ${showDate(todayISO())}\n\n*सामान भेजने/वापसी का विवरण:*\n${lines.join('\n')||'अभी कोई सामान एंट्री नहीं है।'}\n\n*जमा भुगतान:*\n${paymentLines.join('\n')||'अभी कोई भुगतान दर्ज नहीं है।'}\n\nकुल किराया: ${serviceMoney(x.rent)}\nजमा भुगतान: ${serviceMoney(x.paid)}\n*बकाया रकम: ${serviceMoney(x.due)}*\n*साइज के अनुसार कुल हिसाब:*\n${waStockBreakdown(x.mine)}\n\n*बाकी सामान:*\n${pendingText}\n\nमोहित मलिक: 7404388516\nदुकान: 7419188516`;
+ const receipt=`*कृष्णा शटरिंग स्टोर*\nग्राहक: ${x.c.name||''}\nतारीख: ${showDate(todayISO())}\n\n*सामान भेजने/वापसी का विवरण:*\n${lines.join('\n')||'अभी कोई सामान एंट्री नहीं है।'}\n\n*जमा भुगतान:*\n${paymentLines.join('\n')||'अभी कोई भुगतान दर्ज नहीं है।'}\n\nकुल किराया: ${serviceMoney(x.rent)}\nजमा भुगतान: ${serviceMoney(x.paid)}\n*बकाया रकम: ${serviceMoney(x.due)}*\n*साइज के अनुसार कुल हिसाब:*\n${waStockBreakdown(x.mine)}\n\n*बाकी सामान:*\n${pendingText}\n\nमोहित मलिक: 7404388516\nदुकान: 7419188516\nरजनीश: 9306945458`;
  const message=reminder?`नमस्ते ${x.c.name||''} जी, कृष्णा शटरिंग स्टोर के हिसाब के अनुसार आपका बकाया ${serviceMoney(x.due)} है और ${x.qty} नग सामान वापस आना बाकी है। कृपया भुगतान/वापसी की जानकारी दें।\n\n${receipt}`:receipt;
  const opened=window.open('https://wa.me/'+phone+'?text='+encodeURIComponent(message),'_blank');
  if(!opened)alert('WhatsApp नहीं खुला। ब्राउज़र में पॉप-अप की अनुमति दें या लिंक दोबारा दबाएँ।');
