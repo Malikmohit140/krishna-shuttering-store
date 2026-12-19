@@ -752,6 +752,8 @@ function serviceReturnPanel(c,logs,historyOnly=false){
  return `<div class="mutedbox" style="margin:12px 0"><h3 style="margin:0 0 8px">सामान वापस दर्ज करें</h3>
  <p class="small">सबसे पुरानी भेजी एंट्री से पहले वापसी कटेगी।</p>
  <label>वापस आया सामान</label><select data-group-item="${esc(c.id)}"><option value="">सामान चुनें</option>${rows.map(r=>`<option value="${esc(r.name)}">${esc(r.name)} — बाकी ${r.remaining}</option>`).join('')}</select>
+ <label>वापस आए सामान का साइज</label><input data-group-size="${esc(c.id)}" placeholder="जैसे 3×2 या 10 फुट" list="return-sizes-${esc(c.id)}"><datalist id="return-sizes-${esc(c.id)}">${rows.filter(r=>r.remaining>0).map(r=>{const e=logs.find(e=>e.itemName===r.name);return e&&e.size?`<option value="${esc(e.size)}"></option>`:'';}).join('')}</datalist>
+ <p class="small">ऊपर भेजी गई एंट्री चुनने पर उसका साइज आएगा। पुराने बिना साइज वाले सामान में पहले भेजी गई एंट्री का साइज सुधारें।</p>
  <div class="row"><div><label>वापस आई मात्रा</label><input type="number" min="1" step="1" inputmode="numeric" data-group-qty="${esc(c.id)}" placeholder="नग"></div><div><label>वापसी की तारीख</label><input type="date" max="${todayISO()}" value="${todayISO()}" data-group-date="${esc(c.id)}"></div></div>
  <label>नोट (वैकल्पिक)</label><input data-group-note="${esc(c.id)}" placeholder="नोट">
  <button class="primary" data-group-return="${esc(c.id)}">वापसी सेव करें</button>
@@ -996,11 +998,25 @@ function renderCustomerService(){
     }catch(err){btn.disabled=false;alert('साइज सेव नहीं हुआ: '+err.message);}
   });
 
+  // Explicit return size, linked to the selected dispatch (including legacy names).
+  $('serviceCustomerList').querySelectorAll('[data-group-item]').forEach(sel=>{
+    const cid=sel.dataset.groupItem;
+    sel.onchange=()=>{
+      const input=document.querySelector(`[data-group-size="${cid}"]`);
+      const e=serviceEntries.find(x=>x.customerId===cid&&x.itemName===sel.value);
+      if(input)input.value=e?(e.size||String(e.itemName||'').split(' • ').slice(1).join(' • ')):'';
+    };
+  });
   // One consolidated return form per customer.
   $('serviceCustomerList').querySelectorAll('[data-group-return]').forEach(btn=>btn.onclick=async()=>{
     const cid=btn.dataset.groupReturn,c=serviceCustomers.find(x=>x.id===cid);if(!c)return;
     const field=k=>document.querySelector(`[data-group-${k}="${cid}"]`);
     const item=field('item').value,qty=Number(field('qty').value),date=field('date').value,note=field('note').value.trim();
+    const size=field('size').value.trim();
+    const selected=serviceEntries.find(e=>e.customerId===cid&&e.itemName===item);
+    const expected=selected?(selected.size||String(selected.itemName||'').split(' • ').slice(1).join(' • ')):'';
+    if(!selected||!expected){alert('पहले सामान भेजने की पुरानी एंट्री में साइज डालें, फिर वापसी दर्ज करें।');return;}
+    if(!size||normalizeInventorySize(selected.baseItemName||String(item).split(' • ')[0],size)!==normalizeInventorySize(selected.baseItemName||String(item).split(' • ')[0],expected)){alert('वापसी का साइज चुनी हुई भेजी एंट्री से मिलना चाहिए। सही साइज वाली एंट्री चुनें।');return;}
     if(!item||!Number.isInteger(qty)||qty<1||!date||date>todayISO()){alert('सामान, सही मात्रा और तारीख भरें।');return;}
     const all=serviceEntries.filter(e=>e.customerId===cid&&e.itemName===item&&e.outDate&&e.outDate<=date).sort((a,b)=>String(a.outDate).localeCompare(String(b.outDate))||String(a.createdAt||'').localeCompare(String(b.createdAt||''))||a.id.localeCompare(b.id));
     const later=[];
@@ -1016,14 +1032,14 @@ function renderCustomerService(){
     for(const e of all){const remaining=serviceEntryCalc(e).remaining;if(remaining<=0)continue;
       const take=Math.min(left,remaining);if(take>0){allocations.push({e,take});left-=take;}if(!left)break;
     }
-    if(left>0&&!confirm(`${left} नग अतिरिक्त हैं। इन्हें अलग अतिरिक्त वापसी रिकॉर्ड में रखें?`))return;
+    if(left>0){alert('इस साइज में इतनी मात्रा बाकी नहीं है। वापसी सेव नहीं हुई।');return;}
     btn.disabled=true;
     try{
       const batch=writeBatch(db),rid=serviceId(),stamp=new Date().toISOString();
-      for(const {e,take} of allocations){const record={id:rid,itemName:item,qty:take,date,note,createdAt:stamp};batch.update(doc(db,'serviceEntries',e.id),{returns:arrayUnion(record),updatedAt:serverTimestamp()});}
+      for(const {e,take} of allocations){const record={id:rid,itemName:item,baseItemName:selected.baseItemName||String(item).split(' • ')[0],size:expected,qty:take,date,note,createdAt:stamp};batch.update(doc(db,'serviceEntries',e.id),{returns:arrayUnion(record),updatedAt:serverTimestamp()});}
       if(left>0)batch.update(doc(db,'serviceCustomers',cid),{extraReturns:arrayUnion({id:rid,itemName:item,qty:left,date,note,createdAt:stamp}),updatedAt:serverTimestamp()});
       await batch.commit();
-      for(const {e,take} of allocations)e.returns=[...(e.returns||[]),{id:rid,itemName:item,qty:take,date,note,createdAt:stamp}];
+      for(const {e,take} of allocations)e.returns=[...(e.returns||[]),{id:rid,itemName:item,size:expected,qty:take,date,note,createdAt:stamp}];
       if(left>0)c.extraReturns=[...(c.extraReturns||[]),{id:rid,itemName:item,qty:left,date,note,createdAt:stamp}];
       if(c.shareToken){try{await setDoc(doc(db,'serviceShares',c.shareToken),serviceSharePayload(c));}catch(_){}}
       renderCustomerService();renderDashboard();alert('वापसी सेव हो गई।'+(left?' अतिरिक्त '+left+' नग अलग दर्ज हुए।':''));
