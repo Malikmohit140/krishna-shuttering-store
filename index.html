@@ -636,8 +636,15 @@ function serviceReturnPanel(c,logs,historyOnly=false){
  extra.forEach(r=>addReturn(r,r.itemName||'सामान',true));
  const historyList=[...history.values()].sort((a,b)=>String(b.date).localeCompare(String(a.date)));
  const dateLabel=d=>{const p=String(d||'').split('-');return p.length===3?`${p[2]}/${p[1]}/${p[0]}`:(d||'तारीख उपलब्ध नहीं');};
- if(historyOnly) return `<h3 style="margin:16px 0 8px">वापसी की एंट्री लिस्ट</h3>
- ${historyList.map(h=>`<details class="service-entry-card" style="margin:6px 0;padding:10px 12px"><summary style="cursor:pointer;font-weight:600">${esc(h.item)} — ${h.qty} नग • ${esc(dateLabel(h.date))}</summary><div class="small">वापसी की तारीख: ${esc(dateLabel(h.date))}<br>सामान: ${esc(h.item)} • वापस आया: ${h.qty} नग${h.extra?`<br>अतिरिक्त वापस: ${h.extra} नग`:""}${h.note?`<br>नोट: ${esc(h.note)}`:""}</div></details>`).join('')||'<p class="small">अभी कोई वापसी दर्ज नहीं है।</p>'} `;
+ if(historyOnly){
+   const groups=new Map();
+   historyList.forEach(h=>{const d=h.date||'';if(!groups.has(d))groups.set(d,[]);groups.get(d).push(h);});
+   return `<h3 style="margin:16px 0 8px">वापसी की एंट्री लिस्ट</h3>`+([...groups].map(([date,rows])=>{
+     const totals=new Map();rows.forEach(h=>totals.set(h.item,(totals.get(h.item)||0)+h.qty));
+     const totalText=[...totals].map(([name,qty])=>`${esc(name)} ${qty} नग`).join(' • ');
+     return `<details class="service-entry-card" style="margin:6px 0;padding:10px 12px"><summary style="cursor:pointer;font-weight:600">${esc(dateLabel(date))} — ${totalText}</summary><div class="small" style="margin-top:8px">${rows.map(h=>`<div style="padding:6px 0;border-top:1px solid #ddd">${esc(h.item)} — ${h.qty} नग${h.extra?` • अतिरिक्त: ${h.extra} नग`:''}${h.note?`<div class="small" style="margin-top:4px;white-space:pre-wrap;overflow-wrap:anywhere">नोट: ${esc(h.note)}</div>`:''}</div>`).join('')}</div></details>`;
+   }).join('')||'<p class="small">अभी कोई वापसी दर्ज नहीं है।</p>');
+ }
  return `<div class="mutedbox" style="margin:12px 0"><h3 style="margin:0 0 8px">सामान वापस दर्ज करें</h3>
  <p class="small">सबसे पुरानी भेजी एंट्री से पहले वापसी कटेगी।</p>
  <label>वापस आया सामान</label><select data-group-item="${esc(c.id)}"><option value="">सामान चुनें</option>${rows.map(r=>`<option value="${esc(r.name)}">${esc(r.name)} — बाकी ${r.remaining}</option>`).join('')}</select>
@@ -658,14 +665,15 @@ function renderCustomerService(){
   $('serviceCustomerList').innerHTML=visible.length?visible.map(c=>{
     const sum=serviceCustomerSummary(c);
     const logs=sum.logs.sort((a,b)=>String(b.outDate||'').localeCompare(String(a.outDate||'')));
-    const cards=logs.map(e=>{
+    const cardsForDate=logs.map(e=>{
       const calc=serviceEntryCalc(e),returned=calc.returned,remaining=calc.remaining;
       return `<details class="service-entry-card" style="margin:6px 0;padding:10px 12px">
         <summary style="cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:8px;list-style:none;font-weight:600">
           <span>▸ ${esc(e.itemName||'सामान')} — ${Number(e.outQty)||0} नग</span><span class="pill">${esc(e.outDate||'')}</span>
         </summary>
+        ${e.note?`<div class="small" style="margin:6px 0 0;white-space:pre-wrap;overflow-wrap:anywhere">नोट: ${esc(e.note)}</div>`:''}
         <div style="margin-top:10px">
-        <div class="small">${e.note?'नोट: '+esc(e.note):'भेजने की एंट्री'}</div>
+        <div class="small">भेजने की एंट्री</div>
         <div class="rent-stats" style="grid-template-columns:repeat(2,1fr)">
           <div class="rent-stat"><span class="small">भेजे</span><b>${Number(e.outQty)||0}</b></div>
           <div class="rent-stat"><span class="small">वापस आए</span><b>${returned}</b></div>
@@ -677,6 +685,13 @@ function renderCustomerService(){
         <p class="small">वापसी ऊपर दिए गए एक ही कॉलम से दर्ज करें।</p>
         </div>
       </details>`;
+    });
+    const dateGroups=new Map();
+    logs.forEach((e,i)=>{const d=e.outDate||'';if(!dateGroups.has(d))dateGroups.set(d,[]);dateGroups.get(d).push({e,card:cardsForDate[i]});});
+    const cards=[...dateGroups].map(([date,rows])=>{
+      const totals=new Map();rows.forEach(({e})=>{const n=e.itemName||'सामान';totals.set(n,(totals.get(n)||0)+(Number(e.outQty)||0));});
+      const label=[...totals].map(([n,q])=>`${esc(n)} ${q} नग`).join(' • ');
+      return `<details class="service-entry-card" style="margin:6px 0;padding:10px 12px"><summary style="cursor:pointer;font-weight:600">${esc(date||'तारीख उपलब्ध नहीं')} — ${label}</summary><div style="margin-top:8px">${rows.map(r=>r.card).join('')}</div></details>`;
     }).join('');
 
     const paymentList=(sum.payments||[]).slice().sort((a,b)=>String(b.date||'').localeCompare(String(a.date||'')))
