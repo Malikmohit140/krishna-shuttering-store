@@ -140,6 +140,8 @@ main{max-width:900px;padding:14px}
 /* Customer account: three distinct, accessible section colours. */
 .kss-section-toggle.kss-pay {--kss-accent:#17603e;--kss-bg:#e5f5eb;--kss-line:#8cc8a6;}
 .kss-section-toggle.kss-return {--kss-accent:#87400e;--kss-bg:#fff1df;--kss-line:#e4ad70;}
+.kss-section-toggle.kss-notes {--kss-accent:#a12632;--kss-bg:#fff0f1;--kss-line:#e3a0a7;border:1px solid var(--kss-line)!important;background:var(--kss-bg);box-shadow:0 2px 5px rgba(25,45,65,.08);}
+.kss-section-toggle.kss-notes>summary {color:var(--kss-accent)!important;font-weight:750!important;line-height:1.5;}
 .kss-section-toggle.kss-sent {--kss-accent:#164e91;--kss-bg:#e7f0ff;--kss-line:#8db2e7;}
 .kss-section-toggle.kss-pay,.kss-section-toggle.kss-return,.kss-section-toggle.kss-sent {border:1px solid var(--kss-line)!important;background:var(--kss-bg);box-shadow:0 2px 5px rgba(25,45,65,.08);}
 .kss-section-toggle.kss-pay>summary,.kss-section-toggle.kss-return>summary,.kss-section-toggle.kss-sent>summary {color:var(--kss-accent)!important;font-weight:750!important;line-height:1.5;}
@@ -169,7 +171,7 @@ main{max-width:900px;padding:14px}
 <section id="page-customerService" class="panel hide">
  <div class="top"><div><h2 style="margin:0">ग्राहक सेवा</h2><div class="small">पुराने और नए दोनों ग्राहकों का एक ही खाता। सामान भेजने / वापस आने की तारीखवार एंट्री और पूरा इतिहास।</div></div><span class="pill" id="serviceCustomerCount">0 ग्राहक</span></div>
  <div class="mutedbox"><h3 style="margin-top:0">नया ग्राहक जोड़ें</h3><div class="row"><div><label>ग्राहक का नाम</label><input id="serviceNewName" placeholder="ग्राहक का पूरा नाम"></div><div><label>मोबाइल नंबर</label><input id="serviceNewPhone" type="tel" inputmode="numeric" placeholder="मोबाइल नंबर"></div></div><button class="primary" id="serviceAddCustomer">ग्राहक सेव करें</button><p class="small" id="serviceCustomerMsg"></p></div>
- <div class="mutedbox"><h3 style="margin-top:0">ग्राहक को सामान भेजें</h3><label>ग्राहक चुनें</label><select id="serviceCustomerSelect"><option value="">पहले ग्राहक जोड़ें</option></select><label>किस तारीख को सामान भेजा?</label><input id="serviceOutDate" type="date"><div class="row"><div><label>रेट लिस्ट से सामान चुनें</label><select id="serviceItemName"><option value="">सामान चुनें</option></select></div><div><label>कितनी मात्रा भेजी?</label><input id="serviceOutQty" type="number" min="1" step="1" inputmode="numeric" placeholder="नग / संख्या"></div></div><div class="mutedbox small" id="serviceRatePreview">सामान चुनने पर उसका तय रेट यहाँ दिखेगा।</div><label>नोट (वैकल्पिक)</label><input id="serviceOutNote" placeholder="जैसे साइट / गाड़ी / अन्य जानकारी"><button class="primary" id="serviceSaveDispatch">सामान भेजने की एंट्री सेव करें</button><p class="small" id="serviceEntryMsg"></p></div>
+ <div class="mutedbox"><h3 style="margin-top:0">ग्राहक को सामान भेजें</h3><label>ग्राहक चुनें</label><select id="serviceCustomerSelect"><option value="">पहले ग्राहक जोड़ें</option></select><label>किस तारीख को सामान भेजा?</label><input id="serviceOutDate" type="date"><div class="row"><div><label>रेट लिस्ट से सामान चुनें</label><select id="serviceItemName"><option value="">सामान चुनें</option></select></div><div><label>कितनी मात्रा भेजी?</label><input id="serviceOutQty" type="number" min="1" step="1" inputmode="numeric" placeholder="नग / संख्या"></div></div><div class="mutedbox small" id="serviceRatePreview">सामान चुनने पर उसका तय रेट यहाँ दिखेगा।</div><label>नोट (वैकल्पिक)</label><input id="serviceOutNote" placeholder="जैसे साइट / गाड़ी / अन्य जानकारी"><button class="primary" id="serviceSaveDispatch">सामान भेजने की एंट्री सेव करें</button><p class="small" id="serviceEntryMsg"></p><button type="button" class="primary" id="serviceDailyWA" hidden>इस तारीख का WhatsApp मैसेज भेजें</button></div>
  <div class="top"><h3 style="margin:8px 0">ग्राहकों के खाते और पूरी एंट्री लिस्ट</h3><input id="serviceSearch" placeholder="ग्राहक का नाम / मोबाइल खोजें" style="max-width:230px"></div><div id="serviceCustomerList"></div>
 </section>
 
@@ -629,6 +631,49 @@ function serviceWhatsAppLink(c,token){
   msg+=`धन्यवाद\nकृष्णा शटरिंग स्टोर\nमोहित मलिक: 7404388516\nदुकान: 7419188516`;
   return 'https://wa.me/91'+phone+'?text='+encodeURIComponent(msg);
 }
+// Daily WhatsApp summary: previous balance and all dispatches on the selected date.
+function serviceDailyWhatsApp(c,date){
+ const phone=String(c.phone||'').replace(/\D/g,'');
+ if(phone.length<10)return null;
+ const logs=serviceEntries.filter(e=>e.customerId===c.id);
+ const label=d=>{const p=String(d||'').split('-');return p.length===3?`${p[2]}/${p[1]}/${p[0]}`:String(d||'');};
+ const previous=new Map(),today=new Map(),notes=[];
+ const add=(map,name,qty)=>map.set(name,(map.get(name)||0)+qty);
+ logs.forEach(e=>{
+  const name=e.itemName||'सामान',out=Number(e.outQty)||0;
+  if(e.outDate<date){
+   const returned=(Array.isArray(e.returns)?e.returns:[]).filter(r=>r.date&&r.date<date).reduce((s,r)=>s+(Number(r.qty)||0),0);
+   const left=Math.max(0,out-returned);if(left)add(previous,name,left);
+  }else if(e.outDate===date){add(today,name,out);if(e.note)notes.push(`${name} (${out} नग): ${e.note}`);}
+ });
+ const line=map=>[...map].map(([name,qty])=>`${name} — ${qty} नग`).join(', ')||'कोई नहीं';
+ let msg=`नमस्ते ${c.name} जी,\n*कृष्णा शटरिंग स्टोर*\n\n*तारीख: ${label(date)}*\n\n*आज भेजा गया सामान:*\n${line(today)}\n\n*इस तारीख से पहले का बाकी सामान:*\n${line(previous)}\n`;
+ const returns=[];const seen=new Map();
+ logs.forEach(e=>(e.returns||[]).filter(r=>r.date===date).forEach(r=>{const name=r.itemName||e.itemName||'सामान';add(seen,name,Number(r.qty)||0);if(r.note)notes.push(`${name} वापसी: ${r.note}`);}));
+ (c.extraReturns||[]).filter(r=>r.date===date).forEach(r=>{add(seen,r.itemName||'सामान',Number(r.qty)||0);if(r.note)notes.push(`वापसी: ${r.note}`);});
+ if(seen.size)msg+=`\n*इस तारीख को वापस आया:*\n${line(seen)}\n`;
+ msg+=`\nधन्यवाद\nकृष्णा शटरिंग स्टोर\n`;
+ if(notes.length)msg+=`\n*नोट:*\n${notes.join('\n')}`;
+ return 'https://wa.me/'+(phone.length===10?'91'+phone:phone)+'?text='+encodeURIComponent(msg);
+}
+// Customer notes are a read-only index of the original entries.
+function serviceNotesPanel(c,logs,payments){
+ const rows=[];
+ const add=(kind,date,item,qty,note,key)=>{
+   if(!String(note||'').trim())return;
+   const id=key?kind+'|'+key:null;
+   if(id){const existing=rows.find(x=>x.id===id);if(existing){existing.qty+=Number(qty)||0;return;}}
+   rows.push({id,kind,date:date||'',item:item||'सामान',qty:Number(qty)||0,note:String(note)});
+ };
+ logs.forEach(e=>{
+   add('सामान भेजा गया',e.outDate,e.itemName,e.outQty,e.note,null);
+   (Array.isArray(e.returns)?e.returns:[]).forEach(r=>add('सामान वापस आया',r.date,r.itemName||e.itemName,r.qty,r.note,r.id?String(r.id)+'|'+String(r.itemName||e.itemName)+'|'+String(r.note):null));
+ });
+ (Array.isArray(c.extraReturns)?c.extraReturns:[]).forEach(r=>add('सामान वापस आया',r.date,r.itemName,r.qty,r.note,r.id?String(r.id)+'|'+String(r.itemName)+'|'+String(r.note):null));
+ (Array.isArray(payments)?payments:[]).forEach(p=>add('पेमेंट आई',p.date,'भुगतान',p.amount,p.note,null));
+ rows.sort((a,b)=>String(b.date).localeCompare(String(a.date)));
+ return `<details class="kss-section-toggle kss-notes" style="margin:12px 0;border-radius:12px;padding:10px 12px"><summary style="cursor:pointer;font-weight:700">नोट की लिस्ट (${rows.length})</summary><div style="margin-top:8px">${rows.length?rows.map(r=>`<details class="service-entry-card" style="margin:6px 0;padding:10px 12px"><summary style="cursor:pointer;font-weight:600">${esc(r.date||'तारीख उपलब्ध नहीं')} — ${esc(r.item)} • ${esc(r.kind)}</summary><div style="margin-top:8px;white-space:pre-wrap;overflow-wrap:anywhere"><div class="small">${esc(r.kind)} • ${esc(r.date||'तारीख उपलब्ध नहीं')} • ${r.kind==='पेमेंट आई'?serviceMoney(r.qty):r.qty+' नग'}</div><b>नोट:</b> ${esc(r.note)}</div></details>`).join(''):'<p class="small">अभी इस ग्राहक का कोई नोट दर्ज नहीं है।</p>'}</div></details>`;
+}
 function serviceReturnPanel(c,logs,historyOnly=false){
  const items=[...new Set(logs.map(e=>String(e.itemName||'')).filter(Boolean))];
  const rows=items.map(name=>{const list=logs.filter(e=>e.itemName===name),sent=list.reduce((a,e)=>a+(Number(e.outQty)||0),0),remaining=list.reduce((a,e)=>a+serviceEntryCalc(e).remaining,0);return {name,sent,remaining,returned:sent-remaining};});
@@ -768,6 +813,7 @@ function renderCustomerService(){
         <summary style="cursor:pointer;font-weight:700">सामान भेजा गया — एंट्री लिस्ट (${logs.length})</summary>
         <div style="margin-top:8px">${cards||'<p class="small">इस ग्राहक की अभी कोई सामान एंट्री नहीं है।</p>'}</div>
       </details>
+      ${serviceNotesPanel(c,logs,sum.payments)}
       <div style="margin:12px 0">
         <button class="primary" data-wa-share="${esc(c.id)}" ${!c.phone?'disabled':''}>WhatsApp पर पूरा हिसाब भेजें</button>
       </div>
@@ -960,12 +1006,14 @@ $('serviceSaveDispatch').onclick=async()=>{
   serviceEntries=serviceEntries.filter(x=>x.id!==ref.id);
   serviceEntries.push({id:ref.id,...data});
   $('serviceItemName').value=$('serviceOutQty').value=$('serviceOutNote').value='';
-  $('serviceEntryMsg').textContent='✓ एंट्री ऑनलाइन सेव हो गई। दूसरे पेज पर जाकर वापस आने पर भी यह एंट्री रहेगी।';
+  $('serviceEntryMsg').textContent='✓ एंट्री ऑनलाइन सेव हो गई।';
+  const daily=$('serviceDailyWA');daily.hidden=false;daily.onclick=()=>{const wa=serviceDailyWhatsApp(customer,outDate);if(wa)window.open(wa,'_blank');else alert('ग्राहक का मोबाइल नंबर जाँचें।');};
   renderCustomerService();
  }catch(e){$('serviceEntryMsg').textContent='एंट्री सेव नहीं हुई: '+e.message;}
  finally{btn.disabled=false;}
 };
 $('serviceItemName').onchange=updateServiceRatePreview;
+['serviceCustomerSelect','serviceOutDate'].forEach(id=>$(id).addEventListener('change',()=>{$('serviceDailyWA').hidden=true;}));
 $('serviceOutDate').value=todayISO();
 
 function downloadLocalFile(filename,content,mime){
