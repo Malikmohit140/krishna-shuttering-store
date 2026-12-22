@@ -178,7 +178,7 @@ main{max-width:900px;padding:14px}
 <section id="page-customerService" class="panel hide">
  <div class="top"><div><h2 style="margin:0">ग्राहक सेवा</h2><div class="small">पुराने और नए दोनों ग्राहकों का एक ही खाता। सामान भेजने / वापस आने की तारीखवार एंट्री और पूरा इतिहास।</div></div><span class="pill" id="serviceCustomerCount">0 ग्राहक</span></div>
  <div class="mutedbox"><h3 style="margin-top:0">नया ग्राहक जोड़ें</h3><div class="row"><div><label>ग्राहक का नाम</label><input id="serviceNewName" placeholder="ग्राहक का पूरा नाम"></div><div><label>मोबाइल नंबर</label><input id="serviceNewPhone" type="tel" inputmode="numeric" placeholder="मोबाइल नंबर"></div></div><button class="primary" id="serviceAddCustomer">ग्राहक सेव करें</button><p class="small" id="serviceCustomerMsg"></p></div>
- <details class="mutedbox" id="inlineRatePanel"><summary style="cursor:pointer;font-weight:700">सामान के रेट यहीं बदलें</summary><p class="small">यहाँ रेट बदलकर सेव करने पर सभी ग्राहकों की पुरानी और नई किराया एंट्री का हिसाब उसी नए रेट से दोबारा बनेगा। भेजी और वापस आई मात्रा तथा जमा पेमेंट नहीं बदलेंगे।</p><div id="inlineRateRows"></div><button type="button" class="primary" id="inlineRateSave">सभी रेट सेव करें</button><p class="small" id="inlineRateStatus"></p></details>
+ <details class="mutedbox" id="inlineRatePanel" open><summary style="cursor:pointer;font-weight:700">सामान के रेट यहीं बदलें</summary><p class="small">यहाँ रेट बदलकर सेव करने पर सभी ग्राहकों की पुरानी और नई किराया एंट्री का हिसाब उसी नए रेट से दोबारा बनेगा। भेजी और वापस आई मात्रा तथा जमा पेमेंट नहीं बदलेंगे।</p><div id="inlineRateRows"></div><button type="button" class="primary" id="inlineRateSave">सभी रेट सेव करें</button><p class="small" id="inlineRateStatus"></p></details>
  <div class="mutedbox"><h3 style="margin-top:0">ग्राहक को सामान भेजें</h3><label>ग्राहक चुनें</label><select id="serviceCustomerSelect"><option value="">पहले ग्राहक जोड़ें</option></select><label>किस तारीख को सामान भेजा?</label><input id="serviceOutDate" type="date"><div class="row"><div><label>रेट लिस्ट से सामान चुनें</label><select id="serviceItemName"><option value="">सामान चुनें</option></select></div><div><label>साइज / लंबाई</label><input id="serviceSize" list="serviceSizeOptions" placeholder="जैसे 3×2 या 10 फुट"><datalist id="serviceSizeOptions"></datalist></div><div><label>कितनी मात्रा भेजी?</label><input id="serviceOutQty" type="number" min="1" step="1" inputmode="numeric" placeholder="नग / संख्या"></div></div><div class="mutedbox small" id="serviceRatePreview">सामान चुनने पर उसका तय रेट यहाँ दिखेगा।</div><label>नोट (वैकल्पिक)</label><input id="serviceOutNote" placeholder="जैसे साइट / गाड़ी / अन्य जानकारी"><button class="primary" id="serviceSaveDispatch">सामान भेजने की एंट्री सेव करें</button><p class="small" id="serviceEntryMsg"></p><button type="button" class="primary" id="serviceDailyWA" hidden>इस तारीख का WhatsApp मैसेज भेजें</button></div>
  <div class="top"><h3 style="margin:8px 0">ग्राहकों के खाते और पूरी एंट्री लिस्ट</h3><input id="serviceSearch" placeholder="ग्राहक का नाम / मोबाइल खोजें" style="max-width:230px"></div><div id="serviceCustomerList"></div>
 </section>
@@ -696,13 +696,22 @@ function serviceWhatsAppLink(c,token){
     });
   }else msg+='अभी कोई सामान नहीं दिया गया।\n';
 
-  const returns=[];
-  sum.logs.forEach(e=>(e.returns||[]).forEach(r=>returns.push({date:r.date,itemName:waReturnLabel(r,e),qty:Number(r.qty)||0,note:r.note||''})));
+  // Include every stored return exactly once. Legacy extraReturns are allocated
+  // to dispatches first; any unallocated remainder is shown separately.
+  const returns=[],allocatedExtra=new Map();
+  sum.logs.forEach(e=>(e.returns||[]).forEach(r=>{
+    returns.push({date:r.date,itemName:waReturnLabel(r,e),qty:Number(r.qty)||0,note:r.note||'',extra:!!r.legacyExtra});
+    if(r.legacyExtra&&r.id)allocatedExtra.set(String(r.id),(allocatedExtra.get(String(r.id))||0)+(Number(r.qty)||0));
+  }));
+  (Array.isArray(c.extraReturns)?c.extraReturns:[]).forEach(r=>{
+    const id=String(r.id||''),qty=Number(r.qty)||0,allocated=id?(allocatedExtra.get(id)||0):0,left=Math.max(0,qty-allocated);
+    if(left>0)returns.push({date:r.date,itemName:waReturnLabel(r,null),qty:left,note:r.note||'',extra:true,unmatched:true});
+  });
   returns.sort((a,b)=>String(a.date||'').localeCompare(String(b.date||'')));
-  msg+='\n*सामान वापसी का कुल रिकॉर्ड:*\n';
+  msg+='\\n*सामान वापसी का कुल रिकॉर्ड:*\\n';
   if(returns.length){
-    returns.forEach(r=>msg+=`${showDate(r.date)}: ${r.itemName} — ${r.qty} नग वापस आया${r.extra?' (अतिरिक्त)':''}${r.note?' ('+r.note+')':''}\n`);
-  }else msg+='अभी कोई सामान वापस नहीं आया।\n';
+    returns.forEach(r=>msg+=`${showDate(r.date)}: ${r.itemName} — ${r.qty} नग वापस आया${r.extra?' (पुरानी/अलग वापसी एंट्री)':''}${r.unmatched?' (भेजी एंट्री से मिलान बाकी)':''}${r.note?' ('+r.note+')':''}\\n`);
+  }else msg+='अभी कोई सामान वापस नहीं आया।\\n';
 
   const payments=[...sum.payments].sort((a,b)=>String(a.date||'').localeCompare(String(b.date||'')));
   msg+='\n*जमा पैसे का विवरण:*\n';
@@ -741,8 +750,17 @@ function serviceDailyWhatsApp(c,date){
  });
  const line=map=>[...map].map(([name,qty])=>`${name} — ${qty} नग`).join(', ')||'कोई नहीं';
  let msg=`नमस्ते ${c.name} जी,\n*कृष्णा शटरिंग स्टोर*\n\n*तारीख: ${label(date)}*\n\n*आज भेजा गया सामान:*\n${line(today)}\n\n*इस तारीख से पहले का बाकी सामान:*\n${line(previous)}\n`;
- const returns=[];const seen=new Map();
- logs.forEach(e=>(e.returns||[]).filter(r=>r.date===date).forEach(r=>{const name=waReturnLabel(r,e);add(seen,name,Number(r.qty)||0);if(r.note)notes.push(`${name} वापसी: ${r.note}`);}));
+ const seen=new Map(),allocatedExtra=new Map();
+ logs.forEach(e=>(e.returns||[]).filter(r=>r.date===date).forEach(r=>{
+   const name=waReturnLabel(r,e);add(seen,name,Number(r.qty)||0);
+   if(r.legacyExtra&&r.id)allocatedExtra.set(String(r.id),(allocatedExtra.get(String(r.id))||0)+(Number(r.qty)||0));
+   if(r.note)notes.push(`${name} वापसी: ${r.note}`);
+ }));
+ (Array.isArray(c.extraReturns)?c.extraReturns:[]).forEach(r=>{
+   if(r.date!==date)return;
+   const id=String(r.id||''),qty=Number(r.qty)||0,allocated=id?(allocatedExtra.get(id)||0):0,left=Math.max(0,qty-allocated);
+   if(left>0){const name=waReturnLabel(r,null);add(seen,name,left);notes.push(`${name} वापसी: ${r.note||'पुरानी अलग वापसी एंट्री'} (भेजी एंट्री से मिलान बाकी)`);}
+ });
  if(seen.size)msg+=`\n*इस तारीख को वापस आया:*\n${line(seen)}\n`;
  msg+=`\nधन्यवाद\nकृष्णा शटरिंग स्टोर\nमोहित मलिक: 7404388516\nदुकान: 7419188516\nरजनीश: 9306945458\n`;
  if(notes.length)msg+=`\n*नोट:*\n${notes.join('\n')}`;
@@ -2104,6 +2122,27 @@ document.getElementById('calcCopyBtn')?.addEventListener('click',async()=>{
 document.getElementById('calcResetBtn')?.addEventListener('click',()=>{if(confirm('क्या आप पूरा हिसाब हटाकर शुरुआत से शुरू करना चाहते हैं?')){calcState={items:calcDefaultItems.map(x=>({...x})),entries:[]};renderCalculator();}});
 
 
+
+function renderInlineRates(){
+ const host=$('inlineRateRows');if(!host)return;
+ host.innerHTML=rates.map((r,i)=>`<div class="row" style="align-items:center"><div><label>${esc(r.name)}</label><span class="small">${esc(r.unit||'')}</span></div><div><input aria-label="${esc(r.name)} का रेट" data-inline-rate="${i}" type="number" min="0" step="0.01" value="${esc(r.rate)}"></div></div>`).join('');
+}
+$('inlineRateSave').onclick=async()=>{
+ const fields=[...$('inlineRateRows').querySelectorAll('[data-inline-rate]')];
+ if(fields.length!==rates.length)return;
+ const next=rates.map(r=>({...r}));
+ for(const f of fields){const i=Number(f.dataset.inlineRate),v=f.value.trim();if(v===''||!Number.isFinite(Number(v))||Number(v)<0){alert('सभी रेट सही भरें।');return;}next[i].rate=Number(v);}
+ if(!confirm('क्या सभी ग्राहकों की पुरानी और नई एंट्री का पूरा किराया इन नए रेट से दोबारा निकालना है? बकाया भी बदलेगा, जमा पेमेंट नहीं बदलेगी।'))return;
+ const btn=$('inlineRateSave'),old=rates;btn.disabled=true;let saved=false;
+ try{rates=next;await saveRates();saved=true;renderOwner();renderPublic();renderServiceItemOptions();renderCustomerService();renderDashboard();
+ let failed=0;
+ for(const c of serviceCustomers){if(c.shareToken){try{await setDoc(doc(db,'serviceShares',c.shareToken),serviceSharePayload(c));}catch(e){failed++;}}}
+ for(const c of customers){if(c.shareToken){try{await refreshCustomerShare(c.id);}catch(e){failed++;}}}
+ $('inlineRateStatus').textContent=failed?'रेट सेव हैं; कुछ शेयर लिंक अपडेट नहीं हुए। अपडेटेड रिपोर्ट दोबारा भेजें।':'✓ रेट सेव और हिसाब अपडेट हो गया।';
+ }catch(e){if(!saved)rates=old;$('inlineRateStatus').textContent=saved?'रेट सेव हैं, कुछ स्क्रीन अपडेट नहीं हुईं।':'रेट सेव नहीं हुए: '+e.message;}
+ finally{btn.disabled=false;}
+};
+
 if(!new URLSearchParams(location.search).has('share'))readPublic();
 </script>
 <script>
@@ -2160,25 +2199,6 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
  document.addEventListener('click',function(e){if(!e.target.closest('.view-menu-wrap')){menu.classList.add('hide');btn.setAttribute('aria-expanded','false')}});
 })();
 
-function renderInlineRates(){
- const host=$('inlineRateRows');if(!host)return;
- host.innerHTML=rates.map((r,i)=>`<div class="row" style="align-items:center"><div><label>${esc(r.name)}</label><span class="small">${esc(r.unit||'')}</span></div><div><input aria-label="${esc(r.name)} का रेट" data-inline-rate="${i}" type="number" min="0" step="0.01" value="${esc(r.rate)}"></div></div>`).join('');
-}
-$('inlineRateSave').onclick=async()=>{
- const fields=[...$('inlineRateRows').querySelectorAll('[data-inline-rate]')];
- if(fields.length!==rates.length)return;
- const next=rates.map(r=>({...r}));
- for(const f of fields){const i=Number(f.dataset.inlineRate),v=f.value.trim();if(v===''||!Number.isFinite(Number(v))||Number(v)<0){alert('सभी रेट सही भरें।');return;}next[i].rate=Number(v);}
- if(!confirm('क्या सभी ग्राहकों की पुरानी और नई एंट्री का पूरा किराया इन नए रेट से दोबारा निकालना है? बकाया भी बदलेगा, जमा पेमेंट नहीं बदलेगी।'))return;
- const btn=$('inlineRateSave'),old=rates;btn.disabled=true;let saved=false;
- try{rates=next;await saveRates();saved=true;renderOwner();renderPublic();renderServiceItemOptions();renderCustomerService();renderDashboard();
- let failed=0;
- for(const c of serviceCustomers){if(c.shareToken){try{await setDoc(doc(db,'serviceShares',c.shareToken),serviceSharePayload(c));}catch(e){failed++;}}}
- for(const c of customers){if(c.shareToken){try{await refreshCustomerShare(c.id);}catch(e){failed++;}}}
- $('inlineRateStatus').textContent=failed?'रेट सेव हैं; कुछ शेयर लिंक अपडेट नहीं हुए। अपडेटेड रिपोर्ट दोबारा भेजें।':'✓ रेट सेव और हिसाब अपडेट हो गया।';
- }catch(e){if(!saved)rates=old;$('inlineRateStatus').textContent=saved?'रेट सेव हैं, कुछ स्क्रीन अपडेट नहीं हुईं।':'रेट सेव नहीं हुए: '+e.message;}
- finally{btn.disabled=false;}
-};
 </script>
 
 </body></html>
