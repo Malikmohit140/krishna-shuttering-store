@@ -663,62 +663,44 @@ function serviceWhatsAppLink(c,token){
     const parts=String(value).split('-');
     return parts.length===3?`${parts[2]}/${parts[1]}/${parts[0]}`:String(value);
   };
-  let msg=`नमस्ते ${c.name} जी,\n\n*कृष्णा शटरिंग स्टोर* का आपका पूरा हिसाब:\n\n`;
-  msg+=`कुल किराया: ${serviceMoney(sum.totalRent)}\n`;
-  msg+=`जमा भुगतान: ${serviceMoney(sum.paid)}\n`;
-  msg+=`बकाया: ${serviceMoney(sum.due)}\n\n`;
 
+  let msg=`नमस्ते ${c.name} जी,\n\n*कृष्णा शटरिंग स्टोर — आपका पूरा हिसाब-किताब*\n\n`;
+  msg+=`कुल किराया: ${serviceMoney(sum.totalRent)}\n`;
+  msg+=`कुल जमा पेमेंट: ${serviceMoney(sum.paid)}\n`;
+  msg+=`कुल बकाया रुपये: ${serviceMoney(sum.due)}\n\n`;
+
+  // 1) Complete dispatch/return ledger, retaining each material's size.
   const dispatches=[...sum.logs].sort((a,b)=>String(a.outDate||'').localeCompare(String(b.outDate||'')));
-  msg+='*सामान देने और कुल दिनों का विवरण:*\n';
+  msg+='*1. सामान का पूरा हिसाब — सामान वाइज और साइज वाइज:*\n';
+  msg+=waStockBreakdown(sum.logs)+'\n\n';
   if(dispatches.length){
+    msg+='*भेजने और वापसी की एंट्री का विवरण:*\n';
     dispatches.forEach(e=>{
       const calc=serviceEntryCalc(e);
       const itemReturns=[...(e.returns||[])].sort((a,b)=>String(a.date||'').localeCompare(String(b.date||'')));
       const lastReturnDate=itemReturns.reduce((latest,r)=>String(r.date||'')>latest?String(r.date||''):latest,'');
       const endDate=calc.remaining>0?todayISO():(lastReturnDate||e.outDate);
-      const totalDays=serviceDays(e.outDate,endDate);
-      msg+=`\n${showDate(e.outDate)}: ${waMaterialLabel(e)} — ${Number(e.outQty)||0} नग दिया\n`;
-      msg+=`इस एंट्री की कुल अवधि: ${totalDays} दिन\n`;
-      if(e.note)msg+=`  नोट: ${e.note}\n`;
+      msg+=`\n${showDate(e.outDate)}: ${waMaterialLabel(e)} — ${Number(e.outQty)||0} नग भेजे\n`;
+      msg+=`किराया: ${serviceMoney(calc.totalRent)} | अवधि: ${serviceDays(e.outDate,endDate)} दिन\n`;
+      if(e.note)msg+=`एंट्री नोट: ${e.note}\n`;
       if(itemReturns.length){
         itemReturns.forEach(r=>{
-          const heldDays=serviceDays(e.outDate,r.date);
-          msg+=`  ${showDate(r.date)}: ${Number(r.qty)||0} नग वापस (${heldDays} दिन बाद)${r.note?' — '+r.note:''}\n`;
+          msg+=`  ${showDate(r.date)}: ${Number(r.qty)||0} नग वापस${r.note?' — '+r.note:''}\n`;
         });
-      }else{
-        msg+='  अभी कोई सामान वापस नहीं आया।\n';
-      }
-      if(calc.remaining>0){
-        msg+=`  अभी ${calc.remaining} नग बाकी — ${calc.days} दिन से ग्राहक के पास\n`;
-      }else{
-        msg+='  इस एंट्री का पूरा सामान वापस आ गया।\n';
-      }
+      }else msg+='  अभी वापसी दर्ज नहीं है।\n';
+      msg+=`अभी इस एंट्री में बाकी: ${calc.remaining} नग\n`;
     });
   }else msg+='अभी कोई सामान नहीं दिया गया।\n';
 
-  // Include every stored return exactly once. Legacy extraReturns are allocated
-  // to dispatches first; any unallocated remainder is shown separately.
-  const returns=[],allocatedExtra=new Map();
-  sum.logs.forEach(e=>(e.returns||[]).forEach(r=>{
-    returns.push({date:r.date,itemName:waReturnLabel(r,e),qty:Number(r.qty)||0,note:r.note||'',extra:!!r.legacyExtra});
-    if(r.legacyExtra&&r.id)allocatedExtra.set(String(r.id),(allocatedExtra.get(String(r.id))||0)+(Number(r.qty)||0));
-  }));
-  (Array.isArray(c.extraReturns)?c.extraReturns:[]).forEach(r=>{
-    const id=String(r.id||''),qty=Number(r.qty)||0,allocated=id?(allocatedExtra.get(id)||0):0,left=Math.max(0,qty-allocated);
-    if(left>0)returns.push({date:r.date,itemName:waReturnLabel(r,null),qty:left,note:r.note||'',extra:true,unmatched:true});
-  });
-  returns.sort((a,b)=>String(a.date||'').localeCompare(String(b.date||'')));
-  msg+='\\n*सामान वापसी का कुल रिकॉर्ड:*\\n';
-  if(returns.length){
-    returns.forEach(r=>msg+=`${showDate(r.date)}: ${r.itemName} — ${r.qty} नग वापस आया${r.extra?' (पुरानी/अलग वापसी एंट्री)':''}${r.unmatched?' (भेजी एंट्री से मिलान बाकी)':''}${r.note?' ('+r.note+')':''}\\n`);
-  }else msg+='अभी कोई सामान वापस नहीं आया।\\n';
-
+  // 2) Payment history with dates.
   const payments=[...sum.payments].sort((a,b)=>String(a.date||'').localeCompare(String(b.date||'')));
-  msg+='\n*जमा पैसे का विवरण:*\n';
+  msg+='\n*2. पेमेंट कब-कब जमा हुई:*\n';
   if(payments.length){
-    payments.forEach(p=>msg+=`${showDate(p.date)}: ${serviceMoney(p.amount)} जमा${p.note?' ('+p.note+')':''}\n`);
-  }else msg+='अभी कोई भुगतान जमा नहीं हुआ।\n';
+    payments.forEach(p=>msg+=`${showDate(p.date)}: ${serviceMoney(p.amount)} जमा${p.note?' — '+p.note:''}\n`);
+  }else msg+='अभी कोई पेमेंट जमा नहीं हुई।\n';
+  msg+=`कुल जमा: ${serviceMoney(sum.paid)}\n`;
 
+  // 3) Pending material, grouped by material and size.
   const pendingByItem={};
   sum.logs.forEach(e=>{
     const qty=serviceEntryCalc(e).remaining;
@@ -727,10 +709,37 @@ function serviceWhatsAppLink(c,token){
       pendingByItem[name]=(pendingByItem[name]||0)+qty;
     }
   });
-  msg+='\n*साइज के अनुसार कुल हिसाब:*\n'+waStockBreakdown(sum.logs)+'\n';
   const pendingLines=Object.entries(pendingByItem).map(([name,qty])=>`${name}: ${qty} नग बाकी`);
-  msg+='\n*अभी बाकी सामान:*\n'+(pendingLines.length?pendingLines.join('\n'):'कोई सामान बाकी नहीं है')+'\n\n';
-  msg+=`धन्यवाद\nकृष्णा शटरिंग स्टोर\nमोहित मलिक: 7404388516\nदुकान: 7419188516\nरजनीश: 9306945458`;
+  msg+='\n*3. अभी कितना सामान बकाया है:*\n'+(pendingLines.length?pendingLines.join('\n'):'कोई सामान बाकी नहीं है')+'\n';
+
+  // 4) All notes from dispatches, returns (including unmatched legacy returns), and payments.
+  const notes=[];
+  sum.logs.forEach(e=>{
+    if(String(e.note||'').trim())notes.push(`${showDate(e.outDate)} | सामान भेजा: ${waMaterialLabel(e)} (${Number(e.outQty)||0} नग) — ${String(e.note).trim()}`);
+    (Array.isArray(e.returns)?e.returns:[]).forEach(r=>{
+      if(String(r.note||'').trim())notes.push(`${showDate(r.date)} | सामान वापसी: ${waReturnLabel(r,e)} (${Number(r.qty)||0} नग) — ${String(r.note).trim()}`);
+    });
+  });
+  const allocatedExtra=new Map();
+  sum.logs.forEach(e=>(e.returns||[]).forEach(r=>{
+    if(r.legacyExtra&&r.id)allocatedExtra.set(String(r.id),(allocatedExtra.get(String(r.id))||0)+(Number(r.qty)||0));
+  }));
+  (Array.isArray(c.extraReturns)?c.extraReturns:[]).forEach(r=>{
+    const id=String(r.id||''),qty=Number(r.qty)||0,allocated=id?(allocatedExtra.get(id)||0):0,left=Math.max(0,qty-allocated);
+    if(left>0&&String(r.note||'').trim())notes.push(`${showDate(r.date)} | पुरानी/अलग वापसी: ${waReturnLabel(r,null)} (${left} नग) — ${String(r.note).trim()}`);
+  });
+  payments.forEach(p=>{
+    if(String(p.note||'').trim())notes.push(`${showDate(p.date)} | पेमेंट नोट (${serviceMoney(p.amount)}) — ${String(p.note).trim()}`);
+  });
+  msg+='\n*4. ग्राहक खाते के सभी नोट:*\n'+(notes.length?notes.join('\n'):'कोई नोट दर्ज नहीं है')+'\n';
+
+  // Read the three shop contact numbers shown in the app header, so edits there
+  // automatically flow into the WhatsApp message.
+  const storeContacts=[...document.querySelectorAll('.header-contacts a')]
+    .map(a=>String(a.textContent||'').trim())
+    .filter(Boolean);
+  msg+='\nधन्यवाद\nकृष्णा शटरिंग स्टोर\n\n*दुकान के संपर्क नंबर:*\n';
+  msg+=(storeContacts.length?storeContacts.join('\n'):['मोहित मलिक: 7404388516','दुकान: 7419188516','रजनीश: 9306945458'].join('\n'));
   return 'https://wa.me/91'+phone+'?text='+encodeURIComponent(msg);
 }
 // Daily WhatsApp summary: previous balance and all dispatches on the selected date.
