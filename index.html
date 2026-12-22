@@ -464,7 +464,7 @@ function renderInventory(){
  $('inventoryKinds').textContent=inventoryItems.length;$('inventoryTotal').textContent=total.toLocaleString('en-IN');
  $('inventoryList').innerHTML=inventoryItems.length?`<div class="gridline"><table><thead><tr><th>सामान</th><th>साइज</th><th>संख्या</th><th>माल आने की तारीख</th><th>साइज / तारीख की एंट्री</th></tr></thead><tbody>${inventoryItems.map(x=>`<tr><td>${esc(x.name)}</td><td>${esc(x.size||'साइज बाकी')}</td><td><b>${Number(x.qty)||0}</b></td><td>${esc(x.stockDate||'पुरानी तारीख दर्ज नहीं')}</td><td><button type="button" class="invSizeEdit" data-id="${esc(x.id)}">साइज और तारीख डालें</button></td></tr>`).join('')}</tbody></table></div>`:'<p class="small">अभी कोई सामान नहीं जोड़ा गया। ऊपर से पहला सामान जोड़ें।</p>';
  $('invAdjustItem').innerHTML='<option value="">सामान चुनें</option>'+inventoryItems.map(x=>`<option value="${esc(x.id)}">${esc(inventoryLabel(x))} — ${Number(x.qty)||0} नग</option>`).join('');
- $('inventoryHistory').innerHTML=inventoryMovements.length?[...inventoryMovements].map((m,i)=>({...m,_i:i})).sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))||b._i-a._i).map(m=>`<div class="item"><div class="top"><b>${m.type==='in'?'स्टॉक बढ़ा':m.type==='out'?'स्टॉक घटा':'पुराने स्टॉक का विवरण'} • ${m.type==='in'?'+':m.type==='out'?'−':'साइज दर्ज'}${m.type==='detail'?'':' '+(Number(m.qty)||0)}</b><span class="small">${esc(m.date||'')}</span></div><div>${esc(m.label||'सामान')}${m.note?' • '+esc(m.note):''}</div><button type="button" data-inv-move-edit="${esc(m.id||'')}">हिस्ट्री एडिट करें</button><button type="button" class="danger" data-inv-move-delete="${esc(m.id||'')}">हिस्ट्री डिलीट करें</button></div>`).join(''):'<p class="small">अभी कोई बदलाव दर्ज नहीं है।</p>'; renderDashboard();
+ $('inventoryHistory').innerHTML=inventoryMovements.length?[...inventoryMovements].map((m,i)=>({...m,_i:i})).sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))||b._i-a._i).map(m=>`<div class="item"><div class="top"><b>${m.type==='in'?'स्टॉक बढ़ा':m.type==='out'?'स्टॉक घटा':'पुराने स्टॉक का विवरण'} • ${m.type==='in'?'+':m.type==='out'?'−':'साइज दर्ज'}${m.type==='detail'?'':' '+(Number(m.qty)||0)}</b><span class="small">${esc(m.date||'')}</span></div><div>${esc(m.label||'सामान')}${m.note?' • '+esc(m.note):''}</div></div>`).join(''):'<p class="small">अभी कोई बदलाव दर्ज नहीं है।</p>'; renderDashboard();
 }
 // पुराने बिना-साइज स्टॉक को अलग-अलग साइज और माल आने की तारीख वाली एंट्री में बाँटें। कुल नग नहीं बदलते।
 $('inventoryList').addEventListener('click',async e=>{
@@ -488,30 +488,6 @@ $('inventoryList').addEventListener('click',async e=>{
  btn.disabled=true;
  try{await saveInventory();renderInventory();alert('पुराने स्टॉक में साइज, संख्या और माल आने की तारीख सेव हो गई। कुल स्टॉक की संख्या नहीं बदली।');}
  catch(err){inventoryItems=beforeItems;inventoryMovements=beforeMoves;renderInventory();alert('एंट्री सेव नहीं हुई: '+err.message);}
-});
-$('inventoryHistory').addEventListener('click',async ev=>{
- const edit=ev.target.closest('[data-inv-move-edit]'),del=ev.target.closest('[data-inv-move-delete]');if(!edit&&!del)return;
- const id=(edit||del).dataset.invMoveEdit||(edit||del).dataset.invMoveDelete;const m=inventoryMovements.find(x=>String(x.id)===String(id));if(!m)return;
- const item=inventoryItems.find(x=>String(x.id)===String(m.itemId));if(!item){alert('इस हिस्ट्री से जुड़ा स्टॉक रिकॉर्ड नहीं मिला।');return;}
- const beforeItems=inventoryItems.map(x=>({...x})),beforeMoves=inventoryMovements.map(x=>({...x}));
- if(del){
-  if(!confirm('यह स्टॉक हिस्ट्री हटाएँ? वर्तमान स्टॉक भी उसी हिसाब से समायोजित होगा।'))return;
-  if(m.type==='in'&&(Number(item.qty)||0)<(Number(m.qty)||0)){alert('यह खरीदी एंट्री हटाने पर स्टॉक माइनस हो जाएगा। पहले स्टॉक की मात्रा जाँचें।');return;}
-  if(m.type==='in')item.qty=(Number(item.qty)||0)-(Number(m.qty)||0);
-  if(m.type==='out')item.qty=(Number(item.qty)||0)+(Number(m.qty)||0);
-  inventoryMovements=inventoryMovements.filter(x=>x!==m);
- }else{
-  const date=prompt('तारीख (YYYY-MM-DD):',m.date||todayISO());if(date===null)return;
-  const qtyText=prompt('मात्रा:',String(Number(m.qty)||0));if(qtyText===null)return;const qty=Number(qtyText);
-  const note=prompt('नोट / कारण:',m.note||'');if(note===null)return;
-  if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||date>todayISO()||!Number.isInteger(qty)||qty<0||(m.type!=='detail'&&qty<1)){alert('तारीख या मात्रा सही नहीं है।');return;}
-  const old=Number(m.qty)||0,delta=qty-old;
-  if(m.type==='in')item.qty=(Number(item.qty)||0)+delta;
-  if(m.type==='out'){if((Number(item.qty)||0)-delta<0){alert('इस बदलाव से स्टॉक माइनस हो जाएगा।');return;}item.qty=(Number(item.qty)||0)-delta;}
-  Object.assign(m,{date,qty,note});
- }
- try{await saveInventory();renderInventory();alert(edit?'स्टॉक हिस्ट्री और कुल स्टॉक अपडेट हो गए।':'स्टॉक हिस्ट्री हट गई और कुल स्टॉक समायोजित हो गया।');}
- catch(err){inventoryItems=beforeItems;inventoryMovements=beforeMoves;renderInventory();alert('बदलाव सेव नहीं हुआ: '+err.message);}
 });
 async function saveInventory(){await setDoc(doc(db,'store','inventory'),{items:inventoryItems,movements:inventoryMovements,updatedAt:serverTimestamp()});}
 $('invDate').value=$('invReduceDate').value=todayISO();
@@ -844,7 +820,7 @@ function serviceReturnPanel(c,logs,historyOnly=false){
    return `<h3 style="margin:16px 0 8px">वापसी की एंट्री लिस्ट</h3>`+([...groups].map(([date,rows])=>{
      const totals=new Map();rows.forEach(h=>totals.set(h.item,(totals.get(h.item)||0)+h.qty));
      const totalText=[...totals].map(([name,qty])=>`${esc(name)} ${qty} नग`).join(' • ');
-     return `<details class="service-entry-card" style="margin:6px 0;padding:10px 12px"><summary style="cursor:pointer;font-weight:600">${esc(dateLabel(date))} — ${totalText}</summary><div class="small" style="margin-top:8px">${rows.map(h=>`<div style="padding:6px 0;border-top:1px solid #ddd"><div><b>${esc(h.item)}</b> — ${h.qty} नग${h.extra?` • अतिरिक्त: ${h.extra} नग`:''}</div>${h.size?`<div class="small">साइज: ${esc(h.size)}</div>`:`<div class="small" style="color:#a45b13">साइज दर्ज नहीं है</div>`}${h.id?`<button type="button" data-return-size="${esc(c.id)}" data-return-id="${esc(h.id)}" data-return-base="${esc(h.baseItemName)}" data-return-old-size="${esc(h.size||'')}" style="padding:6px 9px;font-size:12px;margin-top:5px">${h.size?'साइज सुधारें':'साइज डालें'}</button>`:''}${h.note?`<div class="small" style="margin-top:4px;white-space:pre-wrap;overflow-wrap:anywhere">नोट: ${esc(h.note)}</div>`:''}</div>`).join('')}</div></details>`;
+     return `<details class="service-entry-card" style="margin:6px 0;padding:10px 12px"><summary style="cursor:pointer;font-weight:600">${esc(dateLabel(date))} — ${totalText}</summary><div class="small" style="margin-top:8px">${rows.map(h=>`<div style="padding:6px 0;border-top:1px solid #ddd"><div><b>${esc(h.item)}</b> — ${h.qty} नग${h.extra?` • अतिरिक्त: ${h.extra} नग`:''}</div>${h.size?`<div class="small">साइज: ${esc(h.size)}</div>`:`<div class="small" style="color:#a45b13">साइज दर्ज नहीं है</div>`}${h.id?`<div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:5px"><button type="button" data-return-size="${esc(c.id)}" data-return-id="${esc(h.id)}" data-return-base="${esc(h.baseItemName)}" data-return-old-size="${esc(h.size||'')}" style="padding:6px 9px;font-size:12px">${h.size?'साइज सुधारें':'साइज डालें'}</button><button type="button" data-return-edit="${esc(c.id)}" data-return-id="${esc(h.id)}" data-return-date="${esc(h.date)}" data-return-qty="${h.qty}" data-return-note="${esc(h.note)}" data-return-item="${esc(h.item)}" data-return-base="${esc(h.baseItemName)}" data-return-old-size="${esc(h.size||'')}" style="padding:6px 9px;font-size:12px">एंट्री सुधारें</button><button type="button" class="danger" data-return-delete="${esc(c.id)}" data-return-id="${esc(h.id)}" style="padding:6px 9px;font-size:12px">डिलीट</button></div>`:''}${h.note?`<div class="small" style="margin-top:4px;white-space:pre-wrap;overflow-wrap:anywhere">नोट: ${esc(h.note)}</div>`:''}</div>`).join('')}</div></details>`;
    }).join('')||'<p class="small">अभी कोई वापसी दर्ज नहीं है।</p>');
  }
  return `<div class="mutedbox" style="margin:12px 0"><h3 style="margin:0 0 8px">सामान वापस दर्ज करें</h3>
@@ -886,7 +862,7 @@ function renderCustomerService(){
         </div>
         <div class="mutedbox small">${calc.daily?`किराया अब तक: <b class="price">${serviceMoney(calc.totalRent)}</b> • ${calc.days} दिन • ${calc.unitsDays} मात्रा-दिन`:'दैनिक रेट सेव नहीं है'}</div>
         ${(e.returns||[]).length?`<div class="service-return"><b>वापसी का इतिहास</b>${e.returns.map(r=>`<div class="small">${esc(r.date||'')} • ${Number(r.qty)||0} नग${r.note?' • '+esc(r.note):''}</div>`).join('')}</div>`:''}
-        <button type="button" data-service-size="${esc(e.id)}" style="margin-top:8px">${e.size?'साइज सुधारें':'पुरानी एंट्री में साइज डालें'}</button><button type="button" data-service-edit="${esc(e.id)}">भेजने की एंट्री एडिट करें</button><button type="button" class="danger" data-service-delete="${esc(e.id)}">भेजने की एंट्री डिलीट करें</button>
+        <button type="button" data-service-size="${esc(e.id)}" style="margin-top:8px">${e.size?'साइज सुधारें':'पुरानी एंट्री में साइज डालें'}</button>
         <p class="small">वापसी ऊपर दिए गए कॉलम से दर्ज करें। उसी साइज का सामान चुनें।</p>
         </div>
       </details>`;
@@ -902,7 +878,7 @@ function renderCustomerService(){
     const paymentList=(sum.payments||[]).slice().sort((a,b)=>String(b.date||'').localeCompare(String(a.date||'')))
       .map(p=>`<div class="item" style="display:flex;justify-content:space-between;align-items:center;gap:8px">
         <div><b>${serviceMoney(p.amount)}</b> • ${esc(p.date||'')}${p.note?' • '+esc(p.note):''}</div>
-        <button type="button" data-pay-edit="${esc(c.id)}" data-pay-id="${esc(p.id||'')}">एडिट</button><button class="danger" style="padding:6px 10px;font-size:12px" data-pay-del="${esc(c.id)}" data-pay-id="${esc(p.id||'')}">हटाएँ</button>
+        <button class="danger" style="padding:6px 10px;font-size:12px" data-pay-del="${esc(c.id)}" data-pay-id="${esc(p.id||'')}">हटाएँ</button>
       </div>`).join('') || '<p class="small">अभी कोई भुगतान दर्ज नहीं है।</p>';
 
     const statusPill=sum.isClear
@@ -1033,28 +1009,6 @@ function renderCustomerService(){
       renderCustomerService();renderCash();renderDashboard();alert('ग्राहक खाता और सामान एंट्री डिलीट हो गईं। सभी भुगतान कैशबुक में नाम, तारीख और रकम सहित सुरक्षित रखे गए हैं।');
     }
     catch(err){btn.disabled=false;alert('डिलीट पूरा नहीं हो पाया: '+err.message+'। कुछ पुराने रिकॉर्ड बाकी हो सकते हैं; कृपया खाता दोबारा जाँचें।');}
-  });
-
-  // Edit/delete service dispatch records with validation; linked payments remain untouched.
-  $('serviceCustomerList').querySelectorAll('[data-service-edit]').forEach(btn=>btn.onclick=async()=>{
-    const e=serviceEntries.find(x=>x.id===btn.dataset.serviceEdit);if(!e)return;
-    const base=e.baseItemName||String(e.itemName||'सामान').split(' • ')[0];
-    const name=prompt('सामान का नाम:',base);if(name===null)return;
-    const qtyText=prompt('भेजी गई कुल मात्रा (नग):',String(Number(e.outQty)||0));if(qtyText===null)return;
-    const qty=Number(qtyText),returned=(e.returns||[]).reduce((a,r)=>a+(Number(r.qty)||0),0);
-    const date=prompt('भेजने की तारीख (YYYY-MM-DD):',e.outDate||todayISO());if(date===null)return;
-    const rateText=prompt('प्रति नग दैनिक रेट (₹):',String(e.rate??''));if(rateText===null)return;
-    const rate=Number(rateText),note=prompt('नोट:',e.note||'');if(note===null)return;
-    const firstReturn=(e.returns||[]).map(r=>r.date).filter(Boolean).sort()[0]||todayISO();if(!name.trim()||!Number.isInteger(qty)||qty<returned||!/^\d{4}-\d{2}-\d{2}$/.test(date)||date>todayISO()||date>firstReturn||!Number.isFinite(rate)||rate<0){alert('जानकारी सही नहीं है। मात्रा पहले वापस आए नग से कम नहीं हो सकती और भेजने की तारीख वापसी की तारीख से आगे नहीं हो सकती।');return;}
-    try{btn.disabled=true;await updateDoc(doc(db,'serviceEntries',e.id),{baseItemName:name.trim(),itemName:e.size?name.trim()+' • '+e.size:name.trim(),outQty:qty,outDate:date,rate,note,updatedAt:serverTimestamp()});Object.assign(e,{baseItemName:name.trim(),itemName:e.size?name.trim()+' • '+e.size:name.trim(),outQty:qty,outDate:date,rate,note});const c=serviceCustomers.find(x=>x.id===e.customerId);if(c?.shareToken){try{await setDoc(doc(db,'serviceShares',c.shareToken),serviceSharePayload(c));}catch(_){}}renderCustomerService();renderDashboard();alert('सामान भेजने की एंट्री अपडेट हो गई।');}
-    catch(err){btn.disabled=false;alert('एंट्री अपडेट नहीं हुई: '+err.message);}
-  });
-  $('serviceCustomerList').querySelectorAll('[data-service-delete]').forEach(btn=>btn.onclick=async()=>{
-    const e=serviceEntries.find(x=>x.id===btn.dataset.serviceDelete);if(!e)return;
-    const ret=(e.returns||[]).reduce((a,r)=>a+(Number(r.qty)||0),0);
-    if(!confirm(`“${e.itemName||'सामान'}” की ${e.outQty||0} नग भेजने की एंट्री और ${ret} नग की इससे जुड़ी वापसी हटेगी। भुगतान रिकॉर्ड सुरक्षित रहेगा। क्या पक्का हटाना है?`))return;
-    try{btn.disabled=true;await deleteDoc(doc(db,'serviceEntries',e.id));serviceEntries=serviceEntries.filter(x=>x.id!==e.id);const c=serviceCustomers.find(x=>x.id===e.customerId);if(c?.shareToken){try{await setDoc(doc(db,'serviceShares',c.shareToken),serviceSharePayload(c));}catch(_){}}renderCustomerService();renderDashboard();alert('सामान भेजने की एंट्री हट गई।');}
-    catch(err){btn.disabled=false;alert('एंट्री नहीं हटी: '+err.message);}
   });
 
   // Assign sizes to historical dispatches without changing total quantity or rent.
@@ -1193,6 +1147,54 @@ function renderCustomerService(){
     }catch(err){btn.disabled=false;alert('साइज सेव नहीं हुआ: '+err.message);}
   });
 
+  // Edit/delete one complete return transaction (a return can be split across dispatch records).
+  $('serviceCustomerList').querySelectorAll('[data-return-delete]').forEach(btn=>btn.onclick=async()=>{
+    const cid=btn.dataset.returnDelete,rid=btn.dataset.returnId,c=serviceCustomers.find(x=>x.id===cid);if(!c||!rid)return;
+    if(!confirm('क्या आप यह पूरी वापसी एंट्री डिलीट करना चाहते हैं? इससे ग्राहक का बाकी सामान और किराया दोबारा अपडेट होगा।'))return;
+    btn.disabled=true;
+    try{
+      const batch=writeBatch(db);let found=false;
+      for(const e of serviceEntries.filter(x=>x.customerId===cid)){
+        const arr=Array.isArray(e.returns)?e.returns:[],next=arr.filter(r=>String(r.id||'')!==rid);
+        if(next.length!==arr.length){batch.update(doc(db,'serviceEntries',e.id),{returns:next,updatedAt:serverTimestamp()});e.returns=next;found=true;}
+      }
+      const extras=Array.isArray(c.extraReturns)?c.extraReturns:[],nextExtras=extras.filter(r=>String(r.id||'')!==rid);
+      if(nextExtras.length!==extras.length){batch.update(doc(db,'serviceCustomers',cid),{extraReturns:nextExtras,updatedAt:serverTimestamp()});c.extraReturns=nextExtras;found=true;}
+      if(!found){alert('यह वापसी एंट्री नहीं मिली।');return;}
+      await batch.commit();if(c.shareToken){try{await setDoc(doc(db,'serviceShares',c.shareToken),serviceSharePayload(c));}catch(_){}}
+      renderCustomerService();renderDashboard();alert('वापसी एंट्री डिलीट हो गई और हिसाब अपडेट हो गया।');
+    }catch(err){alert('वापसी डिलीट नहीं हुई: '+err.message);await loadOwner();}finally{btn.disabled=false;}
+  });
+  $('serviceCustomerList').querySelectorAll('[data-return-edit]').forEach(btn=>btn.onclick=async()=>{
+    const cid=btn.dataset.returnEdit,rid=btn.dataset.returnId,c=serviceCustomers.find(x=>x.id===cid);if(!c||!rid)return;
+    const oldDate=btn.dataset.returnDate||'',oldQty=Number(btn.dataset.returnQty)||0,oldNote=btn.dataset.returnNote||'',base=btn.dataset.returnBase||'',size=btn.dataset.returnOldSize||'';
+    const date=prompt('वापसी की सही तारीख लिखें (YYYY-MM-DD):',oldDate);if(date===null)return;
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||date>todayISO()){alert('सही तारीख भरें।');return;}
+    const qtyText=prompt('वापस आए सामान की मात्रा:',String(oldQty));if(qtyText===null)return;
+    const qty=Number(qtyText);if(!Number.isInteger(qty)||qty<1){alert('मात्रा 1 या उससे अधिक पूरी संख्या होनी चाहिए।');return;}
+    const note=prompt('नोट (वैकल्पिक):',oldNote);if(note===null)return;
+    const item=base||String(btn.dataset.returnItem||'').split(' • ')[0];
+    const matching=serviceEntries.filter(e=>e.customerId===cid&&String(e.baseItemName||e.itemName||'').split(' • ')[0]===item&&(!size||!e.size||String(e.size)===size));
+    const candidates=matching.filter(e=>e.outDate&&e.outDate<=date).sort((a,b)=>String(a.outDate).localeCompare(String(b.outDate))||String(a.createdAt||'').localeCompare(String(b.createdAt||''))||String(a.id).localeCompare(String(b.id)));
+    const afterRemove=e=>({...e,returns:(Array.isArray(e.returns)?e.returns:[]).filter(r=>String(r.id||'')!==rid)});
+    let remaining=qty;const allocations=[];
+    for(const e of candidates){const clean=afterRemove(e),available=serviceEntryCalc(clean).remaining;if(available<=0)continue;const take=Math.min(remaining,available);if(take){allocations.push({e,clean,take});remaining-=take;}if(!remaining)break;}
+    if(remaining>0){alert('इस तारीख तक इस साइज में केवल '+(qty-remaining)+' नग की जगह उपलब्ध है। तारीख या मात्रा जाँचें।');return;}
+    btn.disabled=true;
+    try{
+      const batch=writeBatch(db),stamp=new Date().toISOString();
+      for(const e of matching){const clean=afterRemove(e);if(clean.returns.length!==(e.returns||[]).length)batch.update(doc(db,'serviceEntries',e.id),{returns:clean.returns,updatedAt:serverTimestamp()});}
+      for(const a of allocations){const rec={id:rid,itemName:item,baseItemName:base||item.split(' • ')[0],size,qty:a.take,date,note,createdAt:stamp};batch.update(doc(db,'serviceEntries',a.e.id),{returns:[...a.clean.returns,rec],updatedAt:serverTimestamp()});}
+      const extras=Array.isArray(c.extraReturns)?c.extraReturns:[],extraNext=extras.filter(r=>String(r.id||'')!==rid);
+      if(extraNext.length!==extras.length)batch.update(doc(db,'serviceCustomers',cid),{extraReturns:extraNext,updatedAt:serverTimestamp()});
+      await batch.commit();
+      for(const e of matching)e.returns=afterRemove(e).returns;
+      for(const a of allocations)a.e.returns=[...a.clean.returns,{id:rid,itemName:item,baseItemName:base||item.split(' • ')[0],size,qty:a.take,date,note,createdAt:stamp}];
+      c.extraReturns=extraNext;if(c.shareToken){try{await setDoc(doc(db,'serviceShares',c.shareToken),serviceSharePayload(c));}catch(_){}}
+      renderCustomerService();renderDashboard();alert('वापसी की तारीख, मात्रा और नोट सुधार दिए गए हैं। हिसाब अपडेट हो गया।');
+    }catch(err){alert('वापसी सुधार सेव नहीं हुआ: '+err.message);await loadOwner();}finally{btn.disabled=false;}
+  });
+
   // Payment save
   $('serviceCustomerList').querySelectorAll('[data-pay-save]').forEach(btn=>btn.onclick=async()=>{
     const cid=btn.dataset.paySave;
@@ -1212,17 +1214,6 @@ function renderCustomerService(){
       renderCustomerService();
       alert('भुगतान सेव हो गया।');
     }catch(err){alert('भुगतान सेव नहीं हुआ: '+err.message);btn.disabled=false;}
-  });
-
-  // Edit linked customer payment and its cashbook mirror atomically.
-  $('serviceCustomerList').querySelectorAll('[data-pay-edit]').forEach(btn=>btn.onclick=async()=>{
-    const c=serviceCustomers.find(x=>x.id===btn.dataset.payEdit),pid=btn.dataset.payId;if(!c)return;const old=(c.payments||[]).find(p=>p.id===pid);if(!old)return;
-    const amountText=prompt('भुगतान रकम (₹):',String(old.amount));if(amountText===null)return;const amount=Number(amountText);
-    const date=prompt('भुगतान तारीख (YYYY-MM-DD):',old.date||todayISO());if(date===null)return;
-    const note=prompt('नोट / माध्यम:',old.note||'');if(note===null)return;
-    if(!Number.isFinite(amount)||amount<=0||!/^\d{4}-\d{2}-\d{2}$/.test(date)||date>todayISO()){alert('रकम या तारीख सही नहीं है।');return;}
-    const updated={...old,amount,date,note,editedAt:new Date().toISOString()},payments=(c.payments||[]).map(p=>p.id===pid?updated:p);
-    try{await saveCustomerPaymentWithCash('serviceCustomers',c.id,payments,c.name,updated);c.payments=payments;renderCash();if(c.shareToken){try{await setDoc(doc(db,'serviceShares',c.shareToken),serviceSharePayload(c));}catch(_){}}renderCustomerService();alert('भुगतान और कैशबुक दोनों अपडेट हो गए।');}catch(err){alert('भुगतान अपडेट नहीं हुआ: '+err.message);}
   });
 
   // Payment delete
@@ -1483,18 +1474,8 @@ function renderCash(){
  const month=$('cashMonth').value||todayISO().slice(0,7),m=cashTotals(cashTransactions.filter(x=>(x.date||'').slice(0,7)===month));$('cashMonthSummary').textContent=money(m.incoming)+' / '+money(m.outgoing);
  $('cashMonthDetails').innerHTML=`<b>${esc(month)}</b><p>इस महीने कुल आया: <b class="success">${money(m.incoming)}</b></p><p>इस महीने कुल खर्च: <b class="error">${money(m.outgoing)}</b></p><p>इस महीने का शुद्ध फर्क: <b>${money(m.incoming-m.outgoing)}</b></p>`;
  let run=cashOpeningBalance;const ordered=[...cashTransactions].sort((a,b)=>(a.date||'').localeCompare(b.date||'')||(a.createdAt||'').localeCompare(b.createdAt||''));const visibleHistory=ordered;
- $('cashHistory').innerHTML=visibleHistory.length?visibleHistory.slice().reverse().map(x=>{const linked=!!x.linkedPaymentId;return `<div class="item"><div class="top"><b>${x.type==='in'?'पैसा आया':'पैसा खर्च'} • ${money(x.amount)}</b><span class="small">${esc(x.date||'')}</span></div><div>${esc(x.type==='in'?(x.from||'नाम नहीं लिखा'):(x.note||'खर्च'))}${x.note&&x.type==='in'?' • '+esc(x.note):''}</div><div class="small">${linked?'ग्राहक भुगतान का सुरक्षित रिकॉर्ड — ग्राहक खाता डिलीट होने पर भी सुरक्षित रहेगा।':'एंट्री सेव है'}</div>${linked?'<button type="button" data-cash-toggle="'+esc(x.id)+'">भुगतान का विवरण देखें</button><div class="mutedbox" data-cash-details="'+esc(x.id)+'" hidden><b>भुगतान का पूरा विवरण</b><p>ग्राहक का नाम: '+esc(x.from||'नाम नहीं लिखा')+'</p><p>जमा तारीख: '+esc(x.date||'तारीख उपलब्ध नहीं')+'</p><p>जमा रकम: <b>'+money(x.amount)+'</b></p><p>नोट / भुगतान का माध्यम: '+esc(x.note||'नहीं लिखा')+'</p><p class="small">यह रिकॉर्ड ग्राहक खाता हटने पर भी कैशबुक में सुरक्षित रहेगा।</p></div>':'<button type="button" data-cash-edit="'+esc(x.id)+'">एंट्री एडिट करें</button><button class="danger" data-cash-delete="'+esc(x.id)+'">यह एंट्री हटाएँ</button>'}</div>`}).join(''):'<p class="small">अभी कोई आमदनी या खर्च दर्ज नहीं है।</p>';
+ $('cashHistory').innerHTML=visibleHistory.length?visibleHistory.slice().reverse().map(x=>{const linked=!!x.linkedPaymentId;return `<div class="item"><div class="top"><b>${x.type==='in'?'पैसा आया':'पैसा खर्च'} • ${money(x.amount)}</b><span class="small">${esc(x.date||'')}</span></div><div>${esc(x.type==='in'?(x.from||'नाम नहीं लिखा'):(x.note||'खर्च'))}${x.note&&x.type==='in'?' • '+esc(x.note):''}</div><div class="small">${linked?'ग्राहक भुगतान का सुरक्षित रिकॉर्ड — ग्राहक खाता डिलीट होने पर भी सुरक्षित रहेगा।':'एंट्री सेव है'}</div>${linked?'<button type="button" data-cash-toggle="'+esc(x.id)+'">भुगतान का विवरण देखें</button><div class="mutedbox" data-cash-details="'+esc(x.id)+'" hidden><b>भुगतान का पूरा विवरण</b><p>ग्राहक का नाम: '+esc(x.from||'नाम नहीं लिखा')+'</p><p>जमा तारीख: '+esc(x.date||'तारीख उपलब्ध नहीं')+'</p><p>जमा रकम: <b>'+money(x.amount)+'</b></p><p>नोट / भुगतान का माध्यम: '+esc(x.note||'नहीं लिखा')+'</p><p class="small">यह रिकॉर्ड ग्राहक खाता हटने पर भी कैशबुक में सुरक्षित रहेगा।</p></div>':'<button class="danger" data-cash-delete="'+esc(x.id)+'">यह एंट्री हटाएँ</button>'}</div>`}).join(''):'<p class="small">अभी कोई आमदनी या खर्च दर्ज नहीं है।</p>';
  $('cashHistory').querySelectorAll('[data-cash-toggle]').forEach(b=>b.onclick=()=>{const details=b.parentElement.querySelector('[data-cash-details]');if(!details)return;details.hidden=!details.hidden;b.textContent=details.hidden?'भुगतान का विवरण देखें':'विवरण बंद करें';});
- $('cashHistory').querySelectorAll('[data-cash-edit]').forEach(b=>b.onclick=async()=>{
-  const x=cashTransactions.find(t=>t.id===b.dataset.cashEdit);if(!x||x.linkedPaymentId){alert('ग्राहक से जुड़ा भुगतान ग्राहक खाते में ही एडिट करें, ताकि कैशबुक भी साथ अपडेट हो।');return;}
-  const amountText=prompt('रकम (₹):',String(x.amount||0));if(amountText===null)return;const amount=Number(amountText);
-  const date=prompt('तारीख (YYYY-MM-DD):',x.date||todayISO());if(date===null)return;
-  const who=prompt(x.type==='in'?'किससे पैसा आया?':'खर्च का विवरण:',x.type==='in'?(x.from||''):(x.note||''));if(who===null)return;
-  const note=prompt('नोट (वैकल्पिक):',x.type==='in'?(x.note||''):'');if(note===null)return;
-  if(!Number.isFinite(amount)||amount<=0||!/^\d{4}-\d{2}-\d{2}$/.test(date)||date>todayISO()||!who.trim()){alert('रकम, तारीख और विवरण सही भरें।');return;}
-  const before=cashTransactions.map(t=>({...t}));Object.assign(x,{amount,date,note});if(x.type==='in')x.from=who;else x.note=who+(note?' • '+note:'');
-  try{await saveCashData();renderCash();alert('कैशबुक एंट्री अपडेट हो गई।');}catch(err){cashTransactions=before;renderCash();alert('अपडेट नहीं हुई: '+err.message);}
- });
  $('cashHistory').querySelectorAll('[data-cash-delete]').forEach(b=>b.onclick=async()=>{if(!confirm('क्या यह आमदनी / खर्च की एंट्री हटानी है?'))return;const previous=cashTransactions;cashTransactions=cashTransactions.filter(x=>x.id!==b.dataset.cashDelete);try{await saveCashData();renderCash();}catch(e){cashTransactions=previous;renderCash();alert('एंट्री नहीं हटी: '+e.message);}});
  renderPaymentHistory();
  renderDashboard();
@@ -1841,15 +1822,6 @@ function renderCustomerControls(){
  $('archivedCustomers').querySelectorAll('[data-restore]').forEach(b=>b.onclick=async()=>{const c=customers.find(x=>x.id===b.dataset.restore);if(!c)return;try{await updateDoc(doc(db,'customers',c.id),{archived:false});c.archived=false;if(!selectedCustomerId)selectedCustomerId=c.id;renderCustomerControls();renderEntries()}catch(err){alert('ग्राहक वापस नहीं जुड़ पाया: '+err.message)}});
 }
 function bindPaymentDelete(){
- $('entries').querySelectorAll('[data-payment-edit]').forEach(btn=>btn.onclick=async()=>{
-  const customer=customers.find(c=>c.id===selectedCustomerId);if(!customer)return;const id=btn.dataset.paymentEdit,old=(customer.payments||[]).find(p=>p.id===id);if(!old)return;
-  const amountText=prompt('भुगतान रकम (₹):',String(old.amount));if(amountText===null)return;const amount=Number(amountText);
-  const date=prompt('भुगतान तारीख (YYYY-MM-DD):',old.date||todayISO());if(date===null)return;
-  const note=prompt('नोट / माध्यम:',old.note||'');if(note===null)return;
-  if(!Number.isFinite(amount)||amount<=0||!/^\d{4}-\d{2}-\d{2}$/.test(date)||date>todayISO()){alert('रकम या तारीख सही नहीं है।');return;}
-  const updated={...old,amount,date,note,editedAt:new Date().toISOString()},payments=(customer.payments||[]).map(p=>p.id===id?updated:p);
-  try{await saveCustomerPaymentWithCash('customers',customer.id,payments,customer.name,updated);customer.payments=payments;renderCash();renderCustomerControls();renderEntries();await refreshCustomerShare(customer.id);alert('भुगतान और कैशबुक दोनों अपडेट हो गए।');}catch(err){alert('भुगतान अपडेट नहीं हुआ: '+err.message);}
- });
  $('entries').querySelectorAll('[data-payment-delete]').forEach(btn=>btn.onclick=async()=>{
   const customer=customers.find(c=>c.id===selectedCustomerId);if(!customer)return;
   const id=btn.dataset.paymentDelete;if(!id||!confirm('क्या यह भुगतान रिकॉर्ड हटाना है?'))return;
@@ -1867,7 +1839,7 @@ function renderEntries(){
  const summary=`<div class="mutedbox"><b>${esc(customer.name)} का खाता</b><div class="rent-stats">
  <div class="rent-stat"><span class="small">कुल भेजा</span><b>${sent}</b></div><div class="rent-stat"><span class="small">कुल वापस</span><b>${returned}</b></div>
  <div class="rent-stat"><span class="small">बाकी सामान</span><b>${out}</b></div><div class="rent-stat"><span class="small">कुल किराया</span><b>${money(totalRent)}</b></div><div class="rent-stat"><span class="small">जमा भुगतान</span><b>${money(paid)}</b></div><div class="rent-stat"><span class="small">बाकी बकाया</span><b>${money(Math.max(0,balance))}</b></div></div></div>`;
- const paymentHistory=payments.length?payments.slice().sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))).map(p=>`<div class="item"><b>${money(p.amount)}</b> • ${esc(p.date||'')}${p.note?' • '+esc(p.note):''} <button type="button" data-payment-edit="${esc(p.id||'')}">एडिट</button><button class="danger" data-payment-delete="${esc(p.id||'')}">हटाएँ</button></div>`).join(''):'<p class="small">अभी कोई भुगतान दर्ज नहीं है।</p>';
+ const paymentHistory=payments.length?payments.slice().sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))).map(p=>`<div class="item"><b>${money(p.amount)}</b> • ${esc(p.date||'')}${p.note?' • '+esc(p.note):''} <button class="danger" data-payment-delete="${esc(p.id||'')}">हटाएँ</button></div>`).join(''):'<p class="small">अभी कोई भुगतान दर्ज नहीं है।</p>';
  if(!list.length){host.innerHTML=summary+'<h3>भुगतान का रिकॉर्ड</h3>'+paymentHistory+'<p class="small">इस ग्राहक के खाते में अभी कोई सामान एंट्री नहीं है। ऊपर से सामान भेजें।</p>';bindPaymentDelete();return;}
  host.innerHTML=summary+'<h3>भुगतान का रिकॉर्ड</h3>'+paymentHistory+list.map(e=>{
   const z=rentSummary(e),id=esc(e.id),returns=(Array.isArray(e.returns)?e.returns:[]).map(r=>`<div class="small">वापसी: ${esc(r.qty)} नग • ${esc(r.date)}</div>`).join('');
@@ -2286,34 +2258,4 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
 
 </script>
 
-
-<style>
-#kssLongPressMenu{position:fixed;z-index:100000;display:none;min-width:190px;max-width:85vw;background:#fff;color:#172b3b;border:1px solid #cbd5df;border-radius:12px;box-shadow:0 8px 28px #0003;padding:7px;font:600 14px system-ui}
-#kssLongPressMenu button{display:block;width:100%;text-align:left;border:0;background:transparent;color:inherit;padding:12px;border-radius:8px;font:inherit}
-#kssLongPressMenu button:active{background:#e9eef3}#kssLongPressMenu button.danger{color:#b42318}
-</style>
-<script>
-(function(){
- if(window.__KSS_LONGPRESS_MENU__)return;window.__KSS_LONGPRESS_MENU__=true;
- const menu=document.createElement('div');menu.id='kssLongPressMenu';menu.setAttribute('role','menu');document.body.appendChild(menu);
- let timer=null,target=null,origin=null,moved=false;
- const selectors=['.rent-card','.item','.old-account-row','.service-customer-card','#inventoryList tr','.service-entry-card'];
- function actionsFor(el){const card=el.closest(selectors.join(','));if(!card)return[];const pairs=[
- ['[data-edit-show]','एंट्री एडिट करें','edit'],['[data-entry-delete]','एंट्री डिलीट करें','delete'],
- ['[data-service-edit]','सामान भेजने की एंट्री एडिट करें','edit'],['[data-service-delete]','सामान भेजने की एंट्री डिलीट करें','delete'],
- ['[data-sc-edit]','ग्राहक एडिट करें','edit'],['[data-sc-delete]','ग्राहक डिलीट करें','delete'],
- ['[data-pay-edit]','पेमेंट एडिट करें','edit'],['[data-payment-edit]','पेमेंट एडिट करें','edit'],['[data-pay-del]','पेमेंट डिलीट करें','delete'],['[data-payment-delete]','पेमेंट डिलीट करें','delete'],
- ['[data-return-size]','वापसी का साइज एडिट करें','edit'],['[data-service-size]','भेजे सामान का साइज एडिट करें','edit'],
- ['[data-cash-edit]','कैशबुक एंट्री एडिट करें','edit'],['[data-cash-delete]','कैशबुक एंट्री डिलीट करें','delete'],['[data-inv-move-edit]','स्टॉक हिस्ट्री एडिट करें','edit'],['[data-inv-move-delete]','स्टॉक हिस्ट्री डिलीट करें','delete'],['.invSizeEdit','साइज / तारीख एडिट करें','edit']
- ];return pairs.map(([sel,label,kind])=>{const b=card.querySelector(sel);return b&&!b.disabled?{b,label,kind}:null}).filter(Boolean);}
- function hide(){menu.style.display='none';target=null;}
- function show(el,x,y){const acts=actionsFor(el);if(!acts.length)return;target=el;menu.innerHTML='';acts.forEach(a=>{const b=document.createElement('button');b.type='button';b.textContent=a.label;if(a.kind==='delete')b.className='danger';b.addEventListener('click',()=>{hide();a.b.click()});menu.appendChild(b)});menu.style.display='block';const w=menu.offsetWidth,h=menu.offsetHeight;menu.style.left=Math.max(8,Math.min(x,innerWidth-w-8))+'px';menu.style.top=Math.max(8,Math.min(y,innerHeight-h-8))+'px';}
- function start(e){if(e.target.closest('button,a,input,textarea,select,label,[contenteditable="true"]'))return;const el=e.target.closest(selectors.join(','));if(!el)return;target=el;origin={x:e.clientX||0,y:e.clientY||0};moved=false;timer=setTimeout(()=>{if(!moved&&target)show(target,origin.x,origin.y);},700);}
- function move(e){if(!timer||!origin)return;if(Math.abs((e.clientX||0)-origin.x)>12||Math.abs((e.clientY||0)-origin.y)>12){moved=true;clearTimeout(timer);timer=null;}}
- function end(){clearTimeout(timer);timer=null;origin=null;}
- document.addEventListener('pointerdown',start,{passive:true});document.addEventListener('pointermove',move,{passive:true});document.addEventListener('pointerup',end);document.addEventListener('pointercancel',end);
- document.addEventListener('contextmenu',e=>{const el=e.target.closest(selectors.join(','));if(!el)return;const a=actionsFor(el);if(!a.length)return;e.preventDefault();show(el,e.clientX,e.clientY);});
- document.addEventListener('click',e=>{if(!e.target.closest('#kssLongPressMenu'))hide();});window.addEventListener('scroll',hide,true);window.addEventListener('resize',hide);
-})();
-</script>
 </body></html>
