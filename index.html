@@ -1598,7 +1598,91 @@ function openServiceReceipt(c){
   <div class="footer">यह रसीद कृष्णा शटरिंग स्टोर द्वारा जारी की गई है।<br>
   <button class="no-print" onclick="window.print()" style="margin-top:12px;padding:10px 20px;font-size:15px;cursor:pointer">प्रिंट / PDF सेव करें</button></div>
   
-  </body></html>`);
+  
+<style id="kss-longpress-menu-style">
+#kssLongPressMenu{position:fixed;z-index:2147483000;display:none;min-width:170px;padding:7px;background:#172033;color:#fff;border:1px solid #64748b;border-radius:12px;box-shadow:0 8px 28px #0005}
+#kssLongPressMenu button{display:block;width:100%;text-align:left;border:0;border-radius:8px;padding:11px 13px;margin:2px 0;background:transparent;color:#fff;font-size:15px}
+#kssLongPressMenu button:active{background:#334155}
+#kssLongPressMenu button[disabled]{opacity:.4}
+#kssLongPressMenu .kss-menu-hint{font-size:11px;color:#cbd5e1;padding:5px 10px}
+.kss-longpress-target{touch-action:pan-y}
+</style>
+<div id="kssLongPressMenu" role="menu" aria-label="रिकॉर्ड विकल्प">
+  <div class="kss-menu-hint">इस रिकॉर्ड के विकल्प</div>
+  <button type="button" data-kss-action="edit">✏️ एडिट करें</button>
+  <button type="button" data-kss-action="delete">🗑️ डिलीट करें</button>
+</div>
+<script id="kss-longpress-edit-delete">
+(()=>{
+  const menu=document.getElementById('kssLongPressMenu');
+  if(!menu)return;
+  let timer=null,origin=null,scope=null,opened=false,startX=0,startY=0;
+  const editSelectors=[
+    '[data-edit-show]','[data-service-size]','[data-return-size]',
+    '[data-edit]','[data-edit-entry]','[data-edit-customer]',
+    '[data-payment-edit]','[data-cash-edit]'
+  ];
+  const deleteSelectors=[
+    '[data-payment-delete]','[data-cash-delete]','[data-del]',
+    '[data-sc-delete]','[data-delete]','[data-entry-delete]',
+    '[data-return-delete]','[data-inv-delete]'
+  ];
+  const findAction=(root,selectors)=>root?root.querySelector(selectors.join(',')):null;
+  function close(){menu.style.display='none';opened=false;origin=scope=null;}
+  function nearestScope(el){
+    return el.closest('.rent-card,.item,.customer-card,.account-card,tr,[data-service-customer],section')||el.parentElement;
+  }
+  function show(el,x,y){
+    if(!el||el.closest('input,textarea,select,button,a,[contenteditable="true"]'))return;
+    const s=nearestScope(el);if(!s)return;
+    const edit=findAction(s,editSelectors),del=findAction(s,deleteSelectors);
+    // Never invent a database operation: only expose actions already implemented
+    // for this exact rendered record in the application.
+    if(!edit&&!del)return;
+    origin=el;scope=s;opened=true;
+    menu.querySelector('[data-kss-action="edit"]').disabled=!edit;
+    menu.querySelector('[data-kss-action="delete"]').disabled=!del;
+    menu.style.display='block';
+    const w=menu.offsetWidth||180,h=menu.offsetHeight||100;
+    menu.style.left=Math.max(8,Math.min(x,innerWidth-w-8))+'px';
+    menu.style.top=Math.max(8,Math.min(y,innerHeight-h-8))+'px';
+  }
+  function cancel(){clearTimeout(timer);timer=null;}
+  document.addEventListener('touchstart',e=>{
+    const t=e.target;if(!t||t.closest('#kssLongPressMenu'))return;
+    if(t.closest('input,textarea,select,button,a,[contenteditable="true"]'))return;
+    const p=e.touches&&e.touches[0];if(!p)return;
+    cancel();startX=p.clientX;startY=p.clientY;
+    timer=setTimeout(()=>show(t,startX,startY),650);
+  },{passive:true});
+  document.addEventListener('touchmove',e=>{
+    const p=e.touches&&e.touches[0];if(p&&Math.hypot(p.clientX-startX,p.clientY-startY)>12)cancel();
+  },{passive:true});
+  document.addEventListener('touchend',cancel,{passive:true});
+  document.addEventListener('touchcancel',cancel,{passive:true});
+  document.addEventListener('contextmenu',e=>{
+    const t=e.target;if(t.closest('#kssLongPressMenu'))return;
+    if(t.closest('input,textarea,select,button,a,[contenteditable="true"]'))return;
+    const s=nearestScope(t);
+    if(s&&findAction(s,[...editSelectors,...deleteSelectors])){e.preventDefault();show(t,e.clientX,e.clientY);}
+  });
+  menu.addEventListener('click',e=>{
+    const b=e.target.closest('[data-kss-action]');if(!b||b.disabled||!scope)return;
+    const action=b.dataset.kssAction;
+    const selectors=action==='edit'?editSelectors:deleteSelectors;
+    const target=findAction(scope,selectors);
+    close();
+    if(target){
+      target.scrollIntoView({behavior:'smooth',block:'center'});
+      setTimeout(()=>target.click(),180);
+    }
+  });
+  document.addEventListener('click',e=>{if(!e.target.closest('#kssLongPressMenu'))close();},true);
+  document.addEventListener('keydown',e=>{if(e.key==='Escape')close();});
+})();
+</script>
+
+</body></html>`);
   w.document.close();
   setTimeout(()=>w.print(),400);
 }
